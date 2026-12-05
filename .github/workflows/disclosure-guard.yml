@@ -1,0 +1,52 @@
+name: Disclosure guard
+
+# This repository is public. Every push and every pull request is scanned for
+# infrastructure detail and for the private term list, which lives only in
+# the VIVI_DISCLOSURE_TERMS organisation secret, never in this repository.
+# The guard is qare's (.agents/skills/merge-pr/scripts/disclosure-guard), copied
+# to scripts/disclosure. Its output names file, line and kind, never the
+# matched text, because this repository's logs are public.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  disclosure-guard:
+    name: disclosure guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Block infrastructure detail from reaching this public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VIVI_DISCLOSURE_TERMS: ${{ secrets.VIVI_DISCLOSURE_TERMS }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          # A pull request from a fork is handed no secrets, so it is scanned
+          # for the generic patterns alone; anything else must have the list.
+          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$FROM_FORK" != true ] && [ -z "$VIVI_DISCLOSURE_TERMS" ]; then
+            echo "::error::the VIVI_DISCLOSURE_TERMS secret is not visible to this repository, so the private term list cannot be checked"
+            exit 1
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            scripts/disclosure/disclosure-guard --pr "$PR"
+          else
+            # A push to main is scanned from the commit before it; a push to any
+            # other branch from where it left main (the guard's own default).
+            if [ "$GITHUB_REF_NAME" = main ] && [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              git update-ref refs/remotes/origin/main "$BEFORE"
+            fi
+            scripts/disclosure/disclosure-guard
+          fi

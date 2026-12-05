@@ -1,0 +1,64 @@
+# The QA profile qare reads for every pull request (docs/pipeline.md and
+# docs/SPEC.md in ViviDynamics/qare say what each key does).
+#
+# The app boots from compose.qa.yaml: the web app, its background worker, a
+# mail catcher and a small S3-compatible server. The run publishes the app on
+# a port of its own ({{run.app_port}}); the seed plants the users and tasks
+# QA.md describes; every check signs in as the owner.
+app:
+  boot: { compose: compose.qa.yaml, service: web, build: { timeout: 15m } }
+  health: { http: "http://localhost:{{run.app_port}}/up", timeout: 180s }
+  seed: { command: "docker compose -p qare-{{run.id}} -f compose.qa.yaml exec -T web node bin/taskboard.js seed" }
+  login: { fixture: fixtures/users.yml, role: owner }
+
+# The two vendors the app reaches, each by the vendor's own host name. The
+# stack's egress is contained: the run's resolver answers these hosts with the
+# address of the compose service that stands in for the vendor, and refuses
+# (and reports) every other name the stack looks up.
+stubs:
+  - service: mail
+    hosts: ["smtp.mailer.test"]
+    provided_by: { compose_service: mailpit }
+  - service: storage
+    hosts: ["objects.storage.test"]
+    provided_by: { compose_service: objects }
+
+# Flow, visual and accessibility checks need the browser in the web image.
+flavour: web
+
+# Plan flows against the running base app: the planner reads the real pages,
+# so the labels a flow names are ones the app shows.
+explore: base
+
+# Run every criterion at the base too, not only the ones the base's ledger
+# carries, so a criterion that held at the base and fails at the head is
+# reported as a regression.
+base: { criteria: all }
+
+visual:
+  widths: [1280]
+  themes: [light]
+
+# Mail checks read the catcher, which the app serves under /mailpit on the
+# run's own port.
+mail:
+  source: { kind: mailpit, url: "http://localhost:{{run.app_port}}/mailpit" }
+
+# The app's own tests, run inside the booted web service with node's test
+# runner. unit takes one test file (the filter) and prints a JUnit report, so
+# a criterion that a test covers is proven by running that one file. all runs
+# every file, for a whole-suite check.
+suites:
+  - name: unit
+    command: "docker compose -p qare-{{run.id}} -f compose.qa.yaml exec -T web node --test --test-reporter=junit {{test}}"
+    kind: command
+    filter: test
+    report: junit-xml
+  - name: all
+    command: "docker compose -p qare-{{run.id}} -f compose.qa.yaml exec -T web node --test test/api.test.js test/cli.test.js test/jobs.test.js test/storage.test.js test/tasks.test.js test/users.test.js test/web.test.js"
+    kind: command
+
+# The QA users' passwords and API tokens are test-only, but keep them out of
+# published evidence all the same.
+redact:
+  values: ["owner-password-1", "member-password-1", "tb_qa_owner_token", "tb_qa_member_token"]

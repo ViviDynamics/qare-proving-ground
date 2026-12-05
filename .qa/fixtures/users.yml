@@ -1,0 +1,12 @@
+# The users `taskboard seed` creates for QA (src/cli.js, SEED). app.login in
+# config.yml signs in as the owner. Every value here exists only in QA.
+owner:
+  email: owner@taskboard.test
+  name: Olive Owner
+  password: owner-password-1
+  api_token: tb_qa_owner_token
+member:
+  email: member@taskboard.test
+  name: Max Member
+  password: member-password-1
+  api_token: tb_qa_member_token

@@ -1,0 +1,19 @@
+{
+  "name": "taskboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small task tracker built to be tested by qare: password sign-in, a JSON API, a background job, mail, object storage and a CLI.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "taskboard": "bin/taskboard.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:junit": "node --test --test-reporter=junit \"test/*.test.js\""
+  }
+}

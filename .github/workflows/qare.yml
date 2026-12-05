@@ -1,0 +1,56 @@
+name: QARE
+
+# QARE checks each pull request against the acceptance criteria of the issue
+# it closes, through qare's reusable pipeline pinned to a release. The jobs,
+# and which of them holds what, live in qare's pipeline.yml; this caller holds
+# the triggers, the permission ceiling, the model settings and the key.
+#
+# Runs on GitHub-hosted runners only: the pipeline's default runs-on, which
+# this caller never overrides, and no self-hosted input. This repository is
+# public, and the pipeline itself refuses a self-hosted runner for a public
+# repository unless told otherwise.
+#
+# Only pull requests from this repository run it. A fork's pull request is
+# skipped here, so fork code never runs beside the model key; GitHub also
+# holds every outside contributor's workflow runs for approval.
+#
+# The model endpoint and model name are repository variables, so neither is
+# written in this public tree. The model key is the QARE_MODEL_KEY
+# organisation secret.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qare-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qare:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # The ceiling for the called jobs, each of which declares only what it
+    # needs: publish writes the qa-assets branch, the check run and the
+    # comment, report reads the run's jobs, and execute reads alone.
+    permissions:
+      actions: read
+      checks: write
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ViviDynamics/qare/.github/workflows/pipeline.yml@2026.12.9
+    with:
+      # 2026.12.9 is a computed release (its package.json names an earlier
+      # version), so it is named twice, here and in uses (docs/pipeline.md,
+      # "Upgrading").
+      qare-ref: '2026.12.9'
+      nare-base-url: ${{ vars.QARE_NARE_BASE_URL }}
+      nare-model: ${{ vars.QARE_NARE_MODEL }}
+      # The endpoint is an OpenAI-compatible proxy that reports no context
+      # window, so nare would fall back to 32000: the model takes 200000.
+      nare-context-window: '200000'
+    secrets:
+      model-key: ${{ secrets.QARE_MODEL_KEY }}

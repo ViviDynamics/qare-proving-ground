@@ -1,0 +1,15 @@
+# For running the QA stack outside qare (locally, and in CI's stack smoke
+# test): docker's own DNS answers the vendors' host names with the stub
+# services. A qare run never reads this file; there the run's resolver answers
+# the names the profile declares as stubs.
+#
+#   docker compose -f compose.qa.yaml -f compose.local.yaml up -d --build
+services:
+  mailpit:
+    networks:
+      default:
+        aliases: [smtp.mailer.test]
+  objects:
+    networks:
+      default:
+        aliases: [objects.storage.test]

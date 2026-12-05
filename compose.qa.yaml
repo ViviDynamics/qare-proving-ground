@@ -1,0 +1,70 @@
+# The stack qare boots for a QA run: the app, its background worker, and the
+# two stubs that stand in for the mail and storage vendors. qare hands compose
+# the port it picked for this run as QARE_APP_PORT, the only port published;
+# the app serves the mail catcher's web interface under /mailpit on it.
+#
+# The app reaches each vendor by the vendor's own host name (SMTP_HOST,
+# S3_ENDPOINT). During a run the stack's egress is contained: the run's
+# resolver answers those names, which .qa/config.yml declares as stubs, with
+# the stub services' addresses, and refuses every other name.
+#
+# The default network takes a fixed range inside 198.18.0.0/15, the block set
+# aside for benchmarking, which no real host and no docker default pool uses.
+# This repository holds 198.18.93.0/24.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 198.18.93.0/24
+x-app-env: &app-env
+  DATABASE_PATH: /data/taskboard.db
+  PUBLIC_URL: "http://localhost:${QARE_APP_PORT:-3000}"
+  SMTP_HOST: smtp.mailer.test
+  SMTP_PORT: "1025"
+  MAIL_FROM: "Taskboard <no-reply@taskboard.test>"
+  S3_ENDPOINT: "http://objects.storage.test:9000"
+  S3_REGION: us-east-1
+  S3_BUCKET: taskboard-exports
+  S3_ACCESS_KEY: qa-access-key
+  S3_SECRET_KEY: qa-secret-key
+  WORKER_INTERVAL_MS: "1000"
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${QARE_APP_PORT:-3000}:3000"
+    environment:
+      <<: *app-env
+      MAIL_CATCHER_URL: http://mailpit:8025
+    volumes:
+      - data:/data
+    depends_on:
+      - mailpit
+      - objects
+    # Healthy once /up answers 200: listening, with the exports bucket made.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/up"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+  worker:
+    build: .
+    command: ["node", "src/worker.js"]
+    environment: *app-env
+    volumes:
+      - data:/data
+    depends_on:
+      - web
+  # The mail vendor's stand-in: accepts any message over SMTP on 1025 and
+  # holds it in memory; its web interface and API are on 8025 under /mailpit.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_WEBROOT: mailpit
+  # The storage vendor's stand-in: a small S3-compatible server that checks
+  # each request's Signature Version 4 against the stack's test key.
+  objects:
+    image: rclone/rclone:1.71
+    command: ["serve", "s3", "/objects", "--addr", ":9000", "--auth-key", "qa-access-key,qa-secret-key"]
+volumes:
+  data:
