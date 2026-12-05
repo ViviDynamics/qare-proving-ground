@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm test
+
+  # The stack qare boots, booted here the same way outside qare: compose.local.yaml
+  # lets docker's DNS answer the vendors' host names, which a qare run's resolver
+  # answers instead. A change that breaks the boot, the seed or the stubs fails
+  # here first, in a few minutes and with no model call.
+  stack:
+    name: QA stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      QARE_APP_PORT: '3000'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Boot
+        run: docker compose -f compose.qa.yaml -f compose.local.yaml up -d --build --wait --wait-timeout 180
+      - name: Seed
+        run: docker compose -f compose.qa.yaml -f compose.local.yaml exec -T web node bin/taskboard.js seed
+      - name: Smoke
+        run: scripts/smoke.sh http://localhost:3000
+      - name: Run the suites as the QA profile declares them
+        run: |
+          # unit, filtered to one file, prints JUnit on stdout; all runs every file.
+          docker compose -f compose.qa.yaml -f compose.local.yaml exec -T web node --test --test-reporter=junit test/cli.test.js > junit.xml
+          grep -q '<testcase name="tasks:list --status open prints only the open tasks' junit.xml
+          docker compose -f compose.qa.yaml -f compose.local.yaml exec -T web node --test test/api.test.js test/cli.test.js test/jobs.test.js test/storage.test.js test/tasks.test.js test/users.test.js test/web.test.js
+      - name: Service logs
+        if: always()
+        run: docker compose -f compose.qa.yaml -f compose.local.yaml logs --no-color
+      - name: Down
+        if: always()
+        run: docker compose -f compose.qa.yaml -f compose.local.yaml down -v

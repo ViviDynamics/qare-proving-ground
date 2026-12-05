@@ -1,2 +1,80 @@
 # qare-proving-ground
-Known-answer scenarios that run qare's full pull request pipeline against an app built to be tested
+
+Known-answer scenarios that run [qare](https://github.com/ViviDynamics/qare)'s
+full pull request pipeline against an app built to be tested.
+
+Every pull request here that closes an issue with acceptance criteria gets a
+real QARE run: the app boots from compose with its egress contained, the
+criteria are planned, checked at the head and at the base, judged, and
+reported in a pull request comment, the run summary and the "QARE verdict"
+check. Because the app and its behaviour are known, so is the right verdict
+for each criterion, which is what lets a run be scored.
+
+## The app: Taskboard
+
+A small task tracker with every part a real product has and qare has to
+handle:
+
+| Part | Where |
+| --- | --- |
+| Web pages behind a password sign-in | `src/app.js`: `/signin`, `/tasks`, `/tasks/new`, `/tasks/<id>`, `/exports`, `/account` |
+| A JSON API with bearer tokens | `src/app.js`: `/api/me`, `/api/tasks`, `/api/tasks/<id>`, `/api/exports` |
+| A background job | `src/jobs.js`, run by `src/worker.js`: an export writes the user's tasks as CSV to object storage and mails a link |
+| Outgoing mail | `src/mail.js`: plain SMTP to `smtp.mailer.test` |
+| Object storage | `src/storage.js`: the S3 API with Signature Version 4, at `objects.storage.test` |
+| A CLI | `bin/taskboard.js`: `seed`, `user:add`, `tasks:list`, `tasks:add`, `jobs:run`, `stats` |
+| Tests | `test/*.test.js`, node's own test runner, with an SMTP catcher and an S3 server in process |
+
+It runs on Node 24 and uses nothing but node's standard library (SQLite
+included), so there is nothing to install.
+
+```sh
+npm test                                  # the whole suite
+node --test --test-reporter=junit test/api.test.js   # one file, as JUnit
+```
+
+## The QA stack
+
+`compose.qa.yaml` is what qare boots: `web`, `worker`, and two stubs standing
+in for the vendors, `mailpit` (mail) and `objects` (`rclone serve s3`). The app
+dials each vendor by its own host name; during a run qare's resolver answers
+the hosts `.qa/config.yml` declares as stubs and refuses any other. The default
+network holds `198.18.93.0/24`.
+
+To run the stack yourself, add `compose.local.yaml`, which lets docker's DNS
+answer the vendor names:
+
+```sh
+docker compose -f compose.qa.yaml -f compose.local.yaml up -d --build --wait
+docker compose -f compose.qa.yaml -f compose.local.yaml exec -T web node bin/taskboard.js seed
+scripts/smoke.sh http://localhost:3000
+```
+
+Sign in as `owner@taskboard.test` with `owner-password-1`. `.qa/QA.md` lists
+every page, label, seeded record and API answer.
+
+## The QA profile
+
+| File | What it holds |
+| --- | --- |
+| `.qa/config.yml` | The compose boot, health, seed and login; both stubs; the `web` flavour with `explore: base`; `base: { criteria: all }`; the mail source; the suites (`unit`, filtered to one test file with a JUnit report, and `all`) |
+| `.qa/QA.md` | What the planner is told about the app: its pages and their exact labels, the seeded users and tasks, the mail, the API |
+| `.qa/fixtures/users.yml` | The QA users the seed plants |
+| `.qa/stubs/README.md` | What each stub stands in for |
+
+## Workflows
+
+| Workflow | Runs on | What it does |
+| --- | --- | --- |
+| `qare.yml` | pull requests from this repository, manual runs | Calls `ViviDynamics/qare/.github/workflows/pipeline.yml` at a pinned release, on GitHub-hosted runners |
+| `ci.yml` | pushes to main, pull requests | The test suite, and the QA stack booted, seeded and smoke-tested outside qare |
+| `disclosure-guard.yml` | every push and pull request | Blocks infrastructure detail and private terms from this public repository |
+
+## What is coming
+
+Scenarios (an issue, a branch and the outcome each criterion must get), a
+scorer that runs them for every qare release, and a route for turning field
+failures into generic scenarios. See the
+[proving-ground epic](https://github.com/ViviDynamics/qare/issues/484).
+Everything here is generic: no private model, host, repository or business
+detail belongs in this repository, and the disclosure guard holds it to that.

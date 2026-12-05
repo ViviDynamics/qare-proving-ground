@@ -1,0 +1,7 @@
+.git
+.github
+.qa
+data
+node_modules
+scripts
+*.md
