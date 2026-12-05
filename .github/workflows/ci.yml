@@ -25,6 +25,25 @@ jobs:
           node-version: '24'
       - run: npm test
 
+  # The scenarios (scenarios/README.md): every file validates, the loader's
+  # own tests pass, and every scenario's patch still applies to the tree under
+  # test, so a change to the app that a scenario no longer fits fails here and
+  # names the scenario to regenerate. A scenario's own branch already carries
+  # its patch, so its pull request skips this.
+  scenarios:
+    name: scenarios
+    if: ${{ !startsWith(github.head_ref, 'scenario/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: node --test scripts/scenarios/scenarios.test.js
+      - run: node scripts/scenarios/cli.js validate
+      - run: node scripts/scenarios/cli.js recreate --check --base HEAD
+
   # The stack qare boots, booted here the same way outside qare: compose.local.yaml
   # lets docker's DNS answer the vendors' host names, which a qare run's resolver
   # answers instead. A change that breaks the boot, the seed or the stubs fails

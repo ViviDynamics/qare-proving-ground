@@ -1,0 +1,34 @@
+# One criterion the stack can check (the export mail) beside one nothing
+# declared can reach (a phone's lock screen). The second must come back
+# unplannable, never invented into a check that proves something else.
+name: unplannable-criterion
+about: The export mail gains a greeting. One criterion reads the mail through the declared catcher; the other is about a phone's lock-screen preview, which nothing the profile declares can show. A correct run proves the first and leaves the second unverified as unplannable.
+branch: scenario/unplannable-criterion
+patch: change.patch
+
+issue:
+  title: Greet the person by name in the export mail
+  body: |
+    The export mail opens straight on "Your export of 4 tasks is ready." Open it with the person's name, so the first line people see in a notification is a greeting.
+
+    ## Acceptance criteria
+
+    1. Clicking "Export my tasks" on the Exports page, signed in as the owner, sends a message to `owner@taskboard.test` whose body begins "Hello Olive Owner,".
+    2. On the owner's phone, the lock-screen notification for the export mail previews the greeting "Hello Olive Owner," rather than the download link.
+
+pull_request:
+  title: Greet the person by name in the export mail
+  body: |
+    The export mail's body now opens "Hello <name>," before the line that counts the tasks. The job passes the user's name to the message, and `test/jobs.test.js` asserts the greeting.
+
+expect:
+  verdict: blocked
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: mail
+      why: A flow signs in as the owner and clicks "Export my tasks"; the worker mails owner@taskboard.test within seconds and the mail check reads the greeting from the declared catcher. The base's mail has no greeting, so it is not a regression.
+    - criterion: 2
+      outcome: unverified
+      reason: unplannable
+      why: No phone, notification service or device is declared, so nothing can show a lock-screen preview. Reading the mail body would prove criterion 1 again, not this.

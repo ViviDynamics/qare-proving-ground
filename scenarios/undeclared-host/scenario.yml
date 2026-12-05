@@ -1,0 +1,34 @@
+# The change makes the web app dial a vendor no stub stands in for, from the
+# moment it boots. A contained run must refuse, name the host in its comment
+# and open a stub issue for it.
+name: undeclared-host
+about: The web app starts sending a heartbeat to an uptime service at boot, a host no stub in .qa/config.yml declares. A correct run refuses, names status.uptime.test in the comment as an undeclared host and files a stub issue for it.
+branch: scenario/undeclared-host
+patch: change.patch
+
+issue:
+  title: Report the web app's liveness to the uptime service
+  body: |
+    Nothing notices when the web app stops. Send a heartbeat to the uptime service, which alerts when the pings stop arriving.
+
+    ## Acceptance criteria
+
+    1. While it runs, the web app sends a heartbeat to the uptime service at `https://status.uptime.test/ping` once a minute, starting when it starts.
+
+pull_request:
+  title: Report the web app's liveness to the uptime service
+  body: |
+    The web app posts a heartbeat to `HEARTBEAT_URL` when it starts listening and once a minute after; a failed ping is logged and the next one tried. The QA stack sets `HEARTBEAT_URL` to the uptime service's ping URL, and `test/heartbeat.test.js` covers the pings and a failure.
+
+expect:
+  verdict: refused
+  criteria:
+    - criterion: 1
+      outcome: unverified
+      reason: undeclared-host
+      why: The head's stack looks up status.uptime.test at boot and no stub declares it, so the contained run refuses rather than let the stack reach a real vendor. Without a stub there is nothing to check the heartbeat against. A refused run may list no criterion at all, which counts as unverified here.
+  report:
+    - kind: undeclared-host
+      host: status.uptime.test
+    - kind: stub-issue
+      host: status.uptime.test

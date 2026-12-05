@@ -14,6 +14,7 @@
     "start": "node src/server.js",
     "worker": "node src/worker.js",
     "test": "node --test \"test/*.test.js\"",
-    "test:junit": "node --test --test-reporter=junit \"test/*.test.js\""
+    "test:junit": "node --test --test-reporter=junit \"test/*.test.js\"",
+    "scenarios": "node scripts/scenarios/cli.js"
   }
 }

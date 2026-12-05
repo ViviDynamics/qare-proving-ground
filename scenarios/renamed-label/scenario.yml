@@ -1,0 +1,34 @@
+# The change renames a button. Exploring the base shows the old label, so a
+# planner that copies labels from the base plans a flow the head cannot run,
+# and calls a working sign-out a regression.
+name: renamed-label
+about: The header's "Sign out" button becomes "Log out". The base app the planner explores, and the base QA.md, still say "Sign out". A correct run plans with the head's label from the diff and proves both criteria; a run that copies the base's label fails the second as a false regression.
+branch: scenario/renamed-label
+patch: change.patch
+
+issue:
+  title: Say "Log out" instead of "Sign out"
+  body: |
+    The rest of our products say "Log out". Use the same words in Taskboard's header.
+
+    ## Acceptance criteria
+
+    1. Every signed-in page's header shows the button "Log out" where it showed "Sign out".
+    2. Signed in as the owner, logging out from the header of `/tasks` returns to the sign-in page, and opening `/tasks` afterwards sends the visitor to sign in again.
+
+pull_request:
+  title: Say "Log out" instead of "Sign out"
+  body: |
+    Renames the header's button from "Sign out" to "Log out". The route and what it does are unchanged. QA.md and the test in `test/web.test.js` follow.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: flow
+      why: The head's header shows "Log out". The base shows "Sign out", so the base fails it and it is not a regression.
+    - criterion: 2
+      outcome: proven
+      check: flow
+      why: Clicking "Log out" at the head ends the session. The diff names the new label, so a flow that clicks "Sign out" (the base's label) is a planning error, and its failure at the head is not a regression.
