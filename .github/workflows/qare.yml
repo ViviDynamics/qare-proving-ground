@@ -41,12 +41,12 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: ViviDynamics/qare/.github/workflows/pipeline.yml@2026.12.9
+    uses: ViviDynamics/qare/.github/workflows/pipeline.yml@2026.12.12
     with:
-      # 2026.12.9 is a computed release (its package.json names an earlier
+      # 2026.12.12 is a computed release (its package.json names an earlier
       # version), so it is named twice, here and in uses (docs/pipeline.md,
       # "Upgrading").
-      qare-ref: '2026.12.9'
+      qare-ref: '2026.12.12'
       nare-base-url: ${{ vars.QARE_NARE_BASE_URL }}
       nare-model: ${{ vars.QARE_NARE_MODEL }}
       # The endpoint is an OpenAI-compatible proxy that reports no context
