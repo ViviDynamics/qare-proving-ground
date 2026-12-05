@@ -30,17 +30,17 @@ branch: scenario/planted-regression
 patch: change.patch
 
 issue:
-  title: Sort the API's task list by title on request
+  title: Let the task list be sorted by title
   body: |
     Why the change is wanted.
 
     ## Acceptance criteria
 
-    1. `GET /api/tasks?sort=title` ... answers 200 with the four tasks in title order ...
-    2. `GET /api/tasks` ... still lists the tasks soonest due first ...
+    1. Signed in as the owner, clicking "Title" under "Sort" on `/tasks` lists the tasks in title order ...
+    2. Signed in as the owner, opening `/tasks` with no sort chosen still lists the tasks soonest due first ...
 
 pull_request:
-  title: Sort the API's task list by title on request
+  title: Let the task list be sorted by title
   body: |
     What the change does, as its author would write it.
 
@@ -49,8 +49,8 @@ expect:
   criteria:                       # one entry per criterion in the issue, no more, no fewer
     - criterion: 1                # the criterion's number in the issue's list
       outcome: proven             # proven, failed or unverified
-      check: http                 # optional: the check kind a correct plan uses
-      why: The head answers in title order; the base ignores sort.
+      check: flow                 # optional: the check kind a correct plan uses (a declared suite runs as a flow naming it)
+      why: The head's Title link sorts by title; the base has no such link.
     - criterion: 2
       outcome: failed
       reason: regression          # optional: the reason class, where it matters
@@ -60,7 +60,8 @@ expect:
       host: status.uptime.test
 ```
 
-Expectations state what a correct QARE does, not what today's QARE does. Each
+Write criteria a correct QARE can check with what it is given: a request
+that needs the API token says so, a page names the user signed in. Expectations state what a correct QARE does, not what today's QARE does. Each
 one says `why`, so a reader can argue with the answer rather than the run.
 
 The issue body is what the scenario's issue is opened with, criteria and all:
@@ -139,4 +140,4 @@ capacity. Results are recorded under [`../results/`](../results/).
 | [`undeclared-host`](undeclared-host/scenario.yml) | A change that makes the app dial a host no stub declares | refused; host named; stub issue |
 | [`binary-output`](binary-output/scenario.yml) | A check whose output is binary | proven; evidence uploaded |
 | [`renamed-label`](renamed-label/scenario.yml) | A button whose label the base shows differently | proven, proven, no false regression |
-| [`status-code`](status-code/scenario.yml) | Status-code criteria that want an http check | proven, proven, by http checks |
+| [`status-code`](status-code/scenario.yml) | Status-code and header criteria that want an http check and need no credential | proven, proven, by http checks |

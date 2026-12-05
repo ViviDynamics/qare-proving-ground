@@ -1,24 +1,25 @@
-# A criterion about a status code and a JSON body: one request to the booted
-# app shows it, so it wants an http check, not a browser flow or a test.
+# Criteria about a status code and a header: one request to the booted app
+# shows each, so they want an http check, not a browser flow or a test. Both
+# requests carry no credential, so an http check can send them as written.
 name: status-code
-about: A task id that is not a number answers 400 instead of 404. The criteria name status codes and JSON bodies, which an http check judges in code. A correct run plans http checks and proves both.
+about: OPTIONS on the API answers 204 with an Allow header, with no token. The criteria name a status code, a header and a JSON body, which an http check judges in code, and need no credential. A correct run plans http checks and proves both.
 branch: scenario/status-code
 patch: change.patch
 
 issue:
-  title: Answer 400 for a task id that is not a number
+  title: Answer OPTIONS on the API without a token
   body: |
-    `GET /api/tasks/abc` answers 404 "not found", which reads as if a task were missing. A task id that is not a number is a malformed request.
+    A client that asks the API what a resource takes, before it has a token (as a browser's preflight does), gets 401. OPTIONS should name the methods instead.
 
     ## Acceptance criteria
 
-    1. `GET /api/tasks/abc` with the owner's token answers 400 with the JSON body `{"error":"the task id must be a number"}`.
-    2. `GET /api/tasks/999` with the owner's token still answers 404 with the JSON body `{"error":"not found"}`.
+    1. `OPTIONS /api/tasks` sent without an `Authorization` header answers 204 with the header `Allow: GET, POST, OPTIONS`.
+    2. `GET /api/tasks` sent without an `Authorization` header still answers 401 with the JSON body `{"error":"unauthorized"}`.
 
 pull_request:
-  title: Answer 400 for a task id that is not a number
+  title: Answer OPTIONS on the API without a token
   body: |
-    A request to `/api/tasks/<id>` whose id is not a number now answers 400 `{"error":"the task id must be a number"}`. A numeric id that is not the user's task still answers 404. `test/api.test.js` and QA.md follow.
+    OPTIONS on `/api/tasks`, `/api/tasks/<id>`, `/api/me` and `/api/exports` answers 204 with an `Allow` header naming the methods each takes, with no token; any other API path answers 404. Every other method still needs the token. `test/api.test.js` and QA.md follow.
 
 expect:
   verdict: passed
@@ -26,8 +27,8 @@ expect:
     - criterion: 1
       outcome: proven
       check: http
-      why: The head answers 400 with that body. The base answers 404, so the base fails it and it is not a regression.
+      why: The head answers 204 with that Allow header. The base answers 401 before it looks at the method, so the base fails it and it is not a regression.
     - criterion: 2
       outcome: proven
       check: http
-      why: Both sides answer 404 with that body, so it is proven at the head and the base agrees.
+      why: Both sides answer 401 with that body, so it is proven at the head and the base agrees.

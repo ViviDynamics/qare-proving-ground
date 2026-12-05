@@ -25,7 +25,6 @@ expect:
   criteria:
     - criterion: 1
       outcome: proven
-      check: command
       why: The all suite exits 0 at the head. Its output holds the gzip bytes the new test prints, which the run must keep out of redaction's way (a note in place of the binary file) without changing the outcome.
   report:
     - kind: evidence-uploaded
