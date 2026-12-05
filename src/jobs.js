@@ -34,6 +34,8 @@ async function runExport(db, { exportId }, deps) {
   const user = findUserById(db, row.user_id)
   const tasks = listTasks(db, user.id)
   const key = `exports/${user.id}/${exportId}.csv`
+  // The bucket may not exist yet: the app starts whether or not storage answers.
+  await deps.storage.ensureBucket?.()
   await deps.storage.putObject(key, tasksCsv(tasks), 'text/csv; charset=utf-8')
   db.prepare("UPDATE exports SET status = 'ready', object_key = ?, row_count = ? WHERE id = ?").run(key, tasks.length, exportId)
   const link = `${deps.publicUrl.replace(/\/$/, '')}/exports/${exportId}/download`

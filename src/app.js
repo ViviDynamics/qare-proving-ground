@@ -306,8 +306,7 @@ async function api(req, res, url, { db }) {
 
 /**
  * The request handler. deps: db, storage (for downloads), mailCatcherUrl
- * (optional), ready() (true once the app can serve; health answers 503 until
- * then).
+ * (optional), ready() (optional: health answers 503 while it is false).
  */
 export function createApp(deps) {
   const { db } = deps

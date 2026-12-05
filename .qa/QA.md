@@ -13,9 +13,9 @@ server, standing in for the storage vendor at `objects.storage.test`).
 
 ## Health
 
-`GET /up` answers 200 with `{"status":"ok"}` once the app is listening and the
-exports bucket exists in object storage; 503 with `{"status":"starting"}`
-before that.
+`GET /up` answers 200 with `{"status":"ok"}` once the app is listening. The
+app needs only its database to serve pages, sign-in and the API; the export
+job makes the storage bucket when it first runs.
 
 ## Users the seed plants
 
