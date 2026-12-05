@@ -58,7 +58,7 @@ suites:
     command: "docker compose -p qare-{{run.id}} -f compose.qa.yaml exec -T web node --test test/api.test.js test/cli.test.js test/jobs.test.js test/storage.test.js test/tasks.test.js test/users.test.js test/web.test.js"
     kind: command
 
-# The QA users' passwords and API tokens are test-only, but keep them out of
-# published evidence all the same.
-redact:
-  values: ["owner-password-1", "member-password-1", "tb_qa_owner_token", "tb_qa_member_token"]
+# No redact rule for the QA users' passwords or tokens. They exist only in
+# QA and are written in this public repository already, and qare redacts
+# QA.md with the profile's rules before the planner reads it: a redacted
+# password is one no flow can type.
