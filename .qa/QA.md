@@ -44,7 +44,9 @@ open. Neither user ever sees the other's tasks.
 
 Open `/signin`. The page's heading is "Sign in to Taskboard". Fill the textbox
 labelled "Email" and the textbox labelled "Password", then click the button
-"Sign in". A right password lands on `/tasks`. A wrong one stays on the
+"Sign in". To sign in as the owner, type `owner@taskboard.test` and
+`owner-password-1`; as the member, `member@taskboard.test` and
+`member-password-1`. These are QA-only values, safe to type into any flow. A right password lands on `/tasks`. A wrong one stays on the
 sign-in page (status 401) and shows the alert "Email or password is
 incorrect." Any page that needs a user sends a visitor to
 `/signin?next=<path>`, and signing in from there returns to that path.
@@ -84,9 +86,20 @@ The worker sends one message per finished export, to the user's own email,
 with the subject "Your task export is ready" and a body that says "Your export
 of <n> tasks is ready." and gives the download link. The seeded owner has 4
 tasks. Mail is read from the catcher, which the app serves under `/mailpit` on
-the run's port. The app sends only to the signed-in user's own address, so a
-mail check waits for mail to `owner@taskboard.test`; there is no sign-up form
-that takes another address.
+the run's port.
+
+The app sends only to the signed-in user's own address, and there is no form
+that takes another one, so the run's minted address (`{{run.mail_address}}`)
+never receives anything. A mail check sets its `address` to the user's email
+instead, for the owner `owner@taskboard.test`, with the subject
+`Your task export is ready`. Each run boots its own catcher, so no other run's
+mail is there.
+
+To make the owner's export mail arrive, a flow signs in as the owner (see
+"Signing in": type `owner@taskboard.test` and `owner-password-1`), opens
+`/exports` and clicks the button "Export my tasks"; the worker sends the
+message within a few seconds. Over the API the same is `POST /api/exports`
+with `Authorization: Bearer tb_qa_owner_token`.
 
 ## JSON API
 
