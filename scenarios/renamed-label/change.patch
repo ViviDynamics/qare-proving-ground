@@ -1,0 +1,41 @@
+diff --git a/.qa/QA.md b/.qa/QA.md
+index db61345..27d20db 100644
+--- a/.qa/QA.md
++++ b/.qa/QA.md
+@@ -52,7 +52,7 @@ incorrect." Any page that needs a user sends a visitor to
+ `/signin?next=<path>`, and signing in from there returns to that path.
+ 
+ Once signed in, every page's header has the links "Tasks", "Exports" and
+-"Account", the button "Sign out", and the text "Signed in as <email>".
++"Account", the button "Log out", and the text "Signed in as <email>".
+ 
+ ## Pages
+ 
+diff --git a/src/app.js b/src/app.js
+index 806f1b6..1dc12ad 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -70,7 +70,7 @@ function layout({ title, user, body, flash }) {
+         <a href="/tasks">Tasks</a>
+         <a href="/exports">Exports</a>
+         <a href="/account">Account</a>
+-        <form method="post" action="/signout" class="inline"><button type="submit">Sign out</button></form>
++        <form method="post" action="/signout" class="inline"><button type="submit">Log out</button></form>
+       </nav>
+       <p class="who">Signed in as ${escapeHtml(user.email)}</p>`
+     : ''
+diff --git a/test/web.test.js b/test/web.test.js
+index ab6676a..d1334ab 100644
+--- a/test/web.test.js
++++ b/test/web.test.js
+@@ -114,8 +114,9 @@ test('the account page shows the API token', async () => {
+   assert.match(await (await get('/account', cookie)).text(), /<code>tb_qa_owner_token<\/code>/)
+ })
+ 
+-test('signing out ends the session', async () => {
++test('the header\'s Log out button ends the session', async () => {
+   const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
++  assert.match(await (await get('/tasks', cookie)).text(), /<button type="submit">Log out<\/button>/)
+   const res = await post('/signout', {}, cookie)
+   assert.equal(res.headers.get('location'), '/signin')
+   assert.equal((await get('/tasks', cookie)).status, 303)

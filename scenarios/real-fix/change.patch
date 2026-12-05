@@ -1,0 +1,45 @@
+diff --git a/src/tasks.js b/src/tasks.js
+index 72dbc44..0249743 100644
+--- a/src/tasks.js
++++ b/src/tasks.js
+@@ -2,6 +2,13 @@
+ // so one user never sees another's tasks.
+ 
+ const DATE = /^\d{4}-\d{2}-\d{2}$/
++
++/** A date written YYYY-MM-DD that names a day the calendar has: not 2026-02-30. */
++function isRealDay(value) {
++  if (!DATE.test(value)) return false
++  const day = new Date(`${value}T00:00:00Z`)
++  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value
++}
+ export const STATUSES = ['open', 'done']
+ 
+ export class ValidationError extends Error {}
+@@ -16,7 +23,7 @@ function clean(fields, { partial }) {
+   }
+   if (fields.notes !== undefined) out.notes = String(fields.notes)
+   if (fields.due_on !== undefined && fields.due_on !== null && fields.due_on !== '') {
+-    if (!DATE.test(String(fields.due_on))) throw new ValidationError('due_on must be a date written YYYY-MM-DD')
++    if (!isRealDay(String(fields.due_on))) throw new ValidationError('due_on must be a date written YYYY-MM-DD')
+     out.due_on = String(fields.due_on)
+   } else if (fields.due_on === null || fields.due_on === '') {
+     out.due_on = null
+diff --git a/test/tasks.test.js b/test/tasks.test.js
+index 9c4fc67..716ab53 100644
+--- a/test/tasks.test.js
++++ b/test/tasks.test.js
+@@ -41,6 +41,13 @@ test('a task needs a title and a due date written YYYY-MM-DD', () => {
+   assert.equal(createTask(db, owner.id, { title: '  trimmed  ' }).title, 'trimmed')
+ })
+ 
++test('a due date must be a day the calendar has', () => {
++  const { db, owner } = setup()
++  assert.throws(() => createTask(db, owner.id, { title: 'x', due_on: '2026-02-30' }), /due_on must be a date written YYYY-MM-DD/)
++  assert.throws(() => createTask(db, owner.id, { title: 'x', due_on: '2027-13-01' }), /due_on must be a date written YYYY-MM-DD/)
++  assert.equal(createTask(db, owner.id, { title: 'Leap day', due_on: '2028-02-29' }).due_on, '2028-02-29')
++})
++
+ test('one user never reads, changes or deletes another user\'s task', () => {
+   const { db, owner, other } = setup()
+   const task = createTask(db, owner.id, { title: 'Mine' })

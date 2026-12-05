@@ -67,14 +67,22 @@ every page, label, seeded record and API answer.
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | `qare.yml` | pull requests from this repository, manual runs | Calls `ViviDynamics/qare/.github/workflows/pipeline.yml` at a pinned release, on GitHub-hosted runners |
-| `ci.yml` | pushes to main, pull requests | The test suite, and the QA stack booted, seeded and smoke-tested outside qare |
+| `ci.yml` | pushes to main, pull requests | The test suite, the scenarios validated and their patches applied, and the QA stack booted, seeded and smoke-tested outside qare |
 | `disclosure-guard.yml` | every push and pull request | Blocks infrastructure detail and private terms from this public repository |
+
+## Scenarios
+
+A scenario is an issue with criteria, a change to the app, and the outcome a
+correct QARE run gives each criterion: `scenarios/<name>/scenario.yml` and
+`scenarios/<name>/change.patch`. `node scripts/scenarios/cli.js` validates
+them and recreates each scenario's branch from main.
+[scenarios/README.md](scenarios/README.md) describes the format and lists
+the scenarios; [results/](results/) records how runs scored against them.
 
 ## What is coming
 
-Scenarios (an issue, a branch and the outcome each criterion must get), a
-scorer that runs them for every qare release, and a route for turning field
-failures into generic scenarios. See the
+A scorer that runs the scenarios for every qare release, and a route for
+turning field failures into generic scenarios. See the
 [proving-ground epic](https://github.com/ViviDynamics/qare/issues/484).
 Everything here is generic: no private model, host, repository or business
 detail belongs in this repository, and the disclosure guard holds it to that.

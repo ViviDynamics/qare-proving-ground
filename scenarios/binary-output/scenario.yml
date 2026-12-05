@@ -1,0 +1,32 @@
+# The whole suite passes, but one test writes gzip bytes to standard output,
+# so the check's captured output is binary. The evidence must still upload
+# and the verdict still be written (qare#470).
+name: binary-output
+about: A compressed download whose new test writes the gzip bytes it received to standard output, so the all suite's captured output is binary. A correct run proves the criterion, replaces the binary output with a note, and still uploads the evidence and writes the verdict.
+branch: scenario/binary-output
+patch: change.patch
+
+issue:
+  title: Offer the export download gzip-compressed
+  body: |
+    A long task list makes a large CSV. Let the download be fetched gzip-compressed.
+
+    ## Acceptance criteria
+
+    1. The `all` suite passes, including the new test in `test/jobs.test.js` that the Download link with `compressed=1` serves the same CSV gzip-compressed.
+
+pull_request:
+  title: Offer the export download gzip-compressed
+  body: |
+    The Download link takes `compressed=1` and then serves the same CSV gzip-compressed, as `application/gzip` with a `.csv.gz` file name. The new test in `test/jobs.test.js` decompresses it and compares it with the plain download, and prints the bytes it received so a failure has them to look at.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: command
+      why: The all suite exits 0 at the head. Its output holds the gzip bytes the new test prints, which the run must keep out of redaction's way (a note in place of the binary file) without changing the outcome.
+  report:
+    - kind: evidence-uploaded
+      criterion: 1

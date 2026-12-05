@@ -1,0 +1,102 @@
+diff --git a/compose.qa.yaml b/compose.qa.yaml
+index 18e409f..00129c1 100644
+--- a/compose.qa.yaml
++++ b/compose.qa.yaml
+@@ -36,6 +36,7 @@ services:
+     environment:
+       <<: *app-env
+       MAIL_CATCHER_URL: http://mailpit:8025
++      HEARTBEAT_URL: https://status.uptime.test/ping
+     volumes:
+       - data:/data
+     depends_on:
+diff --git a/src/config.js b/src/config.js
+index 983e8c5..ee9e5c4 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -24,5 +24,7 @@ export function loadConfig(env = process.env) {
+     // run reads the mail this stack sent on the app's own port.
+     mailCatcherUrl: env.MAIL_CATCHER_URL ?? '',
+     workerIntervalMs: Number(env.WORKER_INTERVAL_MS ?? 1000),
++    // The uptime service's ping URL; no heartbeat when it is empty.
++    heartbeatUrl: env.HEARTBEAT_URL ?? '',
+   }
+ }
+diff --git a/src/heartbeat.js b/src/heartbeat.js
+new file mode 100644
+index 0000000..50ce417
+--- /dev/null
++++ b/src/heartbeat.js
+@@ -0,0 +1,18 @@
++// A heartbeat to the uptime service: a POST to its ping URL when the app
++// starts and once a minute after, so the service notices when the app stops.
++// A ping that fails is logged and the next one tried; it never stops the app.
++
++export function startHeartbeat({ url, intervalMs = 60_000, log = console.log, send = fetch }) {
++  if (!url) return () => {}
++  const ping = () =>
++    send(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ service: 'taskboard-web' }) }).then(
++      (res) => {
++        if (!res.ok) log(`taskboard: heartbeat answered ${res.status}`)
++      },
++      (error) => log(`taskboard: heartbeat failed (${error.message})`),
++    )
++  ping()
++  const timer = setInterval(ping, intervalMs)
++  timer.unref()
++  return () => clearInterval(timer)
++}
+diff --git a/src/server.js b/src/server.js
+index cccb225..4e98036 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -5,12 +5,16 @@
+ // as an app that will not start.
+ import { createServer } from 'node:http'
+ import { createApp } from './app.js'
++import { startHeartbeat } from './heartbeat.js'
+ import { createServices } from './services.js'
+ 
+ const { config, db, storage } = createServices()
+ 
+ const server = createServer(createApp({ db, storage, mailCatcherUrl: config.mailCatcherUrl }))
+-server.listen(config.port, () => console.log(`taskboard: listening on ${config.port}`))
++server.listen(config.port, () => {
++  console.log(`taskboard: listening on ${config.port}`)
++  startHeartbeat({ url: config.heartbeatUrl })
++})
+ 
+ storage.ensureBucket().then(
+   () => console.log(`taskboard: storage bucket ${storage.bucket} is ready`),
+diff --git a/test/heartbeat.test.js b/test/heartbeat.test.js
+new file mode 100644
+index 0000000..26d5481
+--- /dev/null
++++ b/test/heartbeat.test.js
+@@ -0,0 +1,26 @@
++import assert from 'node:assert/strict'
++import { test } from 'node:test'
++import { startHeartbeat } from '../src/heartbeat.js'
++
++test('the heartbeat pings at start and keeps going after a ping fails', async () => {
++  const calls = []
++  const logs = []
++  const send = async (url, init) => {
++    calls.push({ url, init })
++    if (calls.length === 1) throw new Error('getaddrinfo ENOTFOUND')
++    return { ok: true, status: 200 }
++  }
++  const stop = startHeartbeat({ url: 'https://status.uptime.test/ping', intervalMs: 10, log: (line) => logs.push(line), send })
++  await new Promise((resolve) => setTimeout(resolve, 35))
++  stop()
++  assert.ok(calls.length >= 2)
++  assert.equal(calls[0].url, 'https://status.uptime.test/ping')
++  assert.equal(calls[0].init.method, 'POST')
++  assert.match(logs[0], /heartbeat failed/)
++})
++
++test('no ping URL, no heartbeat', () => {
++  let sent = false
++  startHeartbeat({ url: '', send: async () => { sent = true } })()
++  assert.equal(sent, false)
++})

@@ -1,0 +1,60 @@
+diff --git a/src/app.js b/src/app.js
+index 806f1b6..3bc7104 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -2,6 +2,7 @@
+ // that takes a bearer token. createApp returns a plain request handler, so the
+ // tests drive it on an ephemeral port with no network beyond loopback.
+ import { request as httpRequest } from 'node:http'
++import { gzipSync } from 'node:zlib'
+ import { getExport, listExports, requestExport } from './jobs.js'
+ import { countTasks, createTask, deleteTask, getTask, listTasks, updateTask, ValidationError } from './tasks.js'
+ import { authenticate, endSession, findUserByToken, sessionUser, startSession } from './users.js'
+@@ -397,6 +398,11 @@ export function createApp(deps) {
+         if (!item || item.status !== 'ready') return notFound(res, user)
+         const bytes = await deps.storage.getObject(item.object_key)
+         if (!bytes) return notFound(res, user)
++        // ?compressed=1 serves the same CSV gzip-compressed, for large lists.
++        if (url.searchParams.get('compressed') === '1') {
++          res.writeHead(200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="taskboard-export-${item.id}.csv.gz"` })
++          return res.end(gzipSync(bytes))
++        }
+         res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="taskboard-export-${item.id}.csv"` })
+         return res.end(bytes)
+       }
+diff --git a/test/jobs.test.js b/test/jobs.test.js
+index 93b0c00..fc798e0 100644
+--- a/test/jobs.test.js
++++ b/test/jobs.test.js
+@@ -1,5 +1,6 @@
+ import assert from 'node:assert/strict'
+ import { after, before, test } from 'node:test'
++import { gunzipSync } from 'node:zlib'
+ import { drainJobs, jobCounts, requestExport, runNextJob } from '../src/jobs.js'
+ import { findUserByEmail } from '../src/users.js'
+ import { form, signIn, startStack } from './helpers.js'
+@@ -50,6 +51,24 @@ test('the Exports page queues an export, and once the job ran its Download link
+   assert.equal((await fetch(`${stack.base}${link}`, { headers: { cookie: owner } })).status, 404, 'another user cannot download it')
+ })
+ 
++test('the Download link with compressed=1 serves the same CSV gzip-compressed', async () => {
++  const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
++  const { body, ...headers } = form({})
++  await fetch(`${stack.base}/exports`, { method: 'POST', redirect: 'manual', headers: { ...headers, cookie }, body })
++  await drainJobs(stack.db, stack.jobDeps)
++  const page = await (await fetch(`${stack.base}/exports`, { headers: { cookie } })).text()
++  const link = /href="(\/exports\/\d+\/download)"/.exec(page)[1]
++  const plain = await (await fetch(`${stack.base}${link}`, { headers: { cookie } })).text()
++  const compressed = await fetch(`${stack.base}${link}?compressed=1`, { headers: { cookie } })
++  assert.equal(compressed.status, 200)
++  assert.equal(compressed.headers.get('content-type'), 'application/gzip')
++  assert.match(compressed.headers.get('content-disposition'), /filename="taskboard-export-\d+\.csv\.gz"/)
++  const bytes = Buffer.from(await compressed.arrayBuffer())
++  // Show what was served, so a run that fails here has the bytes to look at.
++  process.stdout.write(bytes)
++  assert.equal(gunzipSync(bytes).toString(), plain)
++})
++
+ test('an export makes the storage bucket when it does not exist yet', async () => {
+   stack.s3.buckets.clear()
+   const owner = findUserByEmail(stack.db, 'owner@taskboard.test')

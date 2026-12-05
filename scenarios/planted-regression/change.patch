@@ -1,0 +1,83 @@
+diff --git a/.qa/QA.md b/.qa/QA.md
+index db61345..a78096b 100644
+--- a/.qa/QA.md
++++ b/.qa/QA.md
+@@ -111,6 +111,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
+ | any request with no token or an unknown one | 401 `{"error":"unauthorized"}` |
+ | `GET /api/me` | 200 `{"id":1,"email":"owner@taskboard.test","name":"Olive Owner"}` |
+ | `GET /api/tasks` | 200 `{"tasks":[...]}`, the token's user's tasks only; `?status=open` or `?status=done` filters |
++| `GET /api/tasks?sort=title` | 200 `{"tasks":[...]}` in title order; `sort=due` (soonest due first) is the default |
+ | `GET /api/tasks?status=<other>` | 422 `{"error":"status must be one of open, done"}` |
+ | `POST /api/tasks` with `{"title":...,"due_on":"YYYY-MM-DD","notes":...}` | 201 `{"task":{...}}` |
+ | `POST /api/tasks` with no title | 422 `{"error":"title is required"}` |
+diff --git a/src/app.js b/src/app.js
+index 806f1b6..56657fd 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -280,7 +280,8 @@ async function api(req, res, url, { db }) {
+   if (path === '/api/me' && req.method === 'GET') return json(res, 200, { id: user.id, email: user.email, name: user.name })
+   if (path === '/api/tasks' && req.method === 'GET') {
+     const status = url.searchParams.get('status') ?? undefined
+-    return json(res, 200, { tasks: listTasks(db, user.id, { status }).map(taskJson) })
++    const sort = url.searchParams.get('sort') ?? 'title'
++    return json(res, 200, { tasks: listTasks(db, user.id, { status, sort }).map(taskJson) })
+   }
+   if (path === '/api/tasks' && req.method === 'POST') {
+     const task = createTask(db, user.id, await readJson(req))
+diff --git a/src/tasks.js b/src/tasks.js
+index 72dbc44..fc58efc 100644
+--- a/src/tasks.js
++++ b/src/tasks.js
+@@ -4,6 +4,12 @@
+ const DATE = /^\d{4}-\d{2}-\d{2}$/
+ export const STATUSES = ['open', 'done']
+ 
++/** The orders a task list comes in: due (soonest due first, undated last) and title. */
++const SORTS = {
++  due: 'due_on IS NULL, due_on, id DESC',
++  title: 'title COLLATE NOCASE, id',
++}
++
+ export class ValidationError extends Error {}
+ 
+ function clean(fields, { partial }) {
+@@ -28,16 +34,13 @@ function clean(fields, { partial }) {
+   return out
+ }
+ 
+-export function listTasks(db, ownerId, { status } = {}) {
++export function listTasks(db, ownerId, { status, sort = 'due' } = {}) {
+   if (status !== undefined && !STATUSES.includes(status)) throw new ValidationError(`status must be one of ${STATUSES.join(', ')}`)
++  if (!Object.hasOwn(SORTS, sort)) throw new ValidationError(`sort must be one of ${Object.keys(SORTS).join(', ')}`)
+   const where = status ? 'AND status = ?' : ''
+   const args = status ? [ownerId, status] : [ownerId]
+-  // Open tasks with a due date first, soonest first; then the rest, newest first.
+   return db
+-    .prepare(
+-      `SELECT id, title, notes, status, due_on, created_at FROM tasks WHERE owner_id = ? ${where}
+-       ORDER BY due_on IS NULL, due_on, id DESC`,
+-    )
++    .prepare(`SELECT id, title, notes, status, due_on, created_at FROM tasks WHERE owner_id = ? ${where} ORDER BY ${SORTS[sort]}`)
+     .all(...args)
+ }
+ 
+diff --git a/test/tasks.test.js b/test/tasks.test.js
+index 9c4fc67..faa75e7 100644
+--- a/test/tasks.test.js
++++ b/test/tasks.test.js
+@@ -22,6 +22,15 @@ test('tasks are listed with the soonest due first and undated ones last', () =>
+   )
+ })
+ 
++test('sort title lists tasks by title, and an unknown sort is refused', () => {
++  const { db, owner } = setup()
++  createTask(db, owner.id, { title: 'banana', due_on: '2027-01-01' })
++  createTask(db, owner.id, { title: 'Apple' })
++  createTask(db, owner.id, { title: 'cherry', due_on: '2026-12-01' })
++  assert.deepEqual(listTasks(db, owner.id, { sort: 'title' }).map((t) => t.title), ['Apple', 'banana', 'cherry'])
++  assert.throws(() => listTasks(db, owner.id, { sort: 'size' }), /sort must be one of due, title/)
++})
++
+ test('a status filter lists only tasks with that status', () => {
+   const { db, owner } = setup()
+   const a = createTask(db, owner.id, { title: 'A' })

@@ -1,0 +1,58 @@
+diff --git a/.qa/QA.md b/.qa/QA.md
+index db61345..e18d516 100644
+--- a/.qa/QA.md
++++ b/.qa/QA.md
+@@ -83,8 +83,8 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
+ ## Mail
+ 
+ The worker sends one message per finished export, to the user's own email,
+-with the subject "Your task export is ready" and a body that says "Your export
+-of <n> tasks is ready." and gives the download link. The seeded owner has 4
++with the subject "Your task export is ready" and a body that opens "Hello <name>,",
++then says "Your export of <n> tasks is ready." and gives the download link. The seeded owner has 4
+ tasks. Mail is read from the catcher, which the app serves under `/mailpit` on
+ the run's port.
+ 
+diff --git a/src/jobs.js b/src/jobs.js
+index 89c1bf3..9f6f7e2 100644
+--- a/src/jobs.js
++++ b/src/jobs.js
+@@ -39,7 +39,7 @@ async function runExport(db, { exportId }, deps) {
+   await deps.storage.putObject(key, tasksCsv(tasks), 'text/csv; charset=utf-8')
+   db.prepare("UPDATE exports SET status = 'ready', object_key = ?, row_count = ? WHERE id = ?").run(key, tasks.length, exportId)
+   const link = `${deps.publicUrl.replace(/\/$/, '')}/exports/${exportId}/download`
+-  await deps.sendMail(exportReadyMessage({ to: user.email, link, rows: tasks.length }))
++  await deps.sendMail(exportReadyMessage({ to: user.email, name: user.name, link, rows: tasks.length }))
+ }
+ 
+ const HANDLERS = { export: runExport }
+diff --git a/src/mail.js b/src/mail.js
+index fe4e73b..f6afc40 100644
+--- a/src/mail.js
++++ b/src/mail.js
+@@ -58,10 +58,10 @@ export function sendMail({ host, port, from }, { to, subject, text }) {
+   })
+ }
+ 
+-export function exportReadyMessage({ to, link, rows }) {
++export function exportReadyMessage({ to, name, link, rows }) {
+   return {
+     to,
+     subject: 'Your task export is ready',
+-    text: [`Your export of ${rows} task${rows === 1 ? '' : 's'} is ready.`, '', `Download it: ${link}`, '', 'Taskboard'].join('\n'),
++    text: [`Hello ${name},`, '', `Your export of ${rows} task${rows === 1 ? '' : 's'} is ready.`, '', `Download it: ${link}`, '', 'Taskboard'].join('\n'),
+   }
+ }
+diff --git a/test/jobs.test.js b/test/jobs.test.js
+index 93b0c00..5830236 100644
+--- a/test/jobs.test.js
++++ b/test/jobs.test.js
+@@ -25,7 +25,7 @@ test('an export writes the user\'s tasks as CSV to storage and mails them a down
+   const message = stack.smtp.messages.at(-1)
+   assert.equal(message.to, 'owner@taskboard.test')
+   assert.equal(message.subject, 'Your task export is ready')
+-  assert.match(message.text, /Your export of 4 tasks is ready\./)
++  assert.match(message.text, /^Hello Olive Owner,\n\nYour export of 4 tasks is ready\./)
+   assert.match(message.text, new RegExp(`${stack.base}/exports/${exportId}/download`))
+ })
+ 

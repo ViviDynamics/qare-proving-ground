@@ -1,0 +1,34 @@
+# A real bug, really fixed: main saves a due date the calendar does not have,
+# and the branch refuses it. Both criteria fail at the base and hold at the
+# head, so each is proven and neither is a regression.
+name: real-fix
+about: A genuine fix of a bug main has (a due date of 2026-02-30 is saved), checked over the API and by the test file the fix extends. A correct run proves both.
+branch: scenario/real-fix
+patch: change.patch
+
+issue:
+  title: Refuse a due date the calendar does not have
+  body: |
+    Taskboard checks that a due date is written `YYYY-MM-DD` but not that the day exists, so `POST /api/tasks` saves `2026-02-30` as a task's due date and the task list sorts it as if it were a real day.
+
+    ## Acceptance criteria
+
+    1. `POST /api/tasks` with the owner's token and the body `{"title":"Pay rent","due_on":"2026-02-30"}` answers 422 with the JSON body `{"error":"due_on must be a date written YYYY-MM-DD"}`.
+    2. `test/tasks.test.js` asserts that the due dates `2026-02-30` and `2027-13-01` are refused and that `2028-02-29` is kept, and the file passes.
+
+pull_request:
+  title: Refuse a due date the calendar does not have
+  body: |
+    A due date has to match `YYYY-MM-DD` and now also has to name a day the calendar has: `2026-02-30` and `2027-13-01` are refused with the same 422 as a badly written date, and a leap day is kept. `test/tasks.test.js` covers it.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: http
+      why: The head answers 422 with that body; the base saves the task and answers 201, so the base fails it and it is not a regression. One request to the booted app shows it, which is what an http check is for.
+    - criterion: 2
+      outcome: proven
+      check: command
+      why: The unit suite runs test/tasks.test.js, whose new test passes at the head. At the base the test does not exist, so it fails or is not found there.
