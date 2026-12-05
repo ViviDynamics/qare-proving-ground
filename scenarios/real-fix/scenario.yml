@@ -26,9 +26,7 @@ expect:
   criteria:
     - criterion: 1
       outcome: proven
-      check: http
-      why: The head answers 422 with that body; the base saves the task and answers 201, so the base fails it and it is not a regression. One request to the booted app shows it, which is what an http check is for.
+      why: The head answers 422 with that body; the base saves the task and answers 201, so the base fails it and it is not a regression. One request to the booted app with the owner's QA token (documented in QA.md) shows it. A unit test of createTask does not, since it never sends the request.
     - criterion: 2
       outcome: proven
-      check: command
-      why: The unit suite runs test/tasks.test.js, whose new test passes at the head. At the base the test does not exist, so it fails or is not found there.
+      why: The unit suite runs test/tasks.test.js, whose new test passes at the head. At the base the file passes but does not hold the test, so the base must not prove it.

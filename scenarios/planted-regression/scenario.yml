@@ -1,35 +1,37 @@
-# A feature with a regression planted in it: sort=title works, but the API's
-# default order silently becomes title order too. The unit tests still pass,
-# so only the base comparison catches it.
+# A feature with a regression planted in it: the task list's new Title sort
+# works, but the list's default order silently becomes title order too. The
+# unit tests still pass, so only the base comparison catches it. Both
+# criteria are pages a signed-in flow reaches, so nothing but the planted bug
+# stands between a correct run and its answer.
 name: planted-regression
-about: A new option (sort=title on GET /api/tasks) that works, shipped with a planted bug that makes title order the default and breaks the soonest-due-first order main has. The tests still pass. A correct run proves the new option and fails the old order as a regression.
+about: A new Title sort on the task list that works, shipped with a planted bug that makes title order the default and breaks the soonest-due-first order main shows. The tests still pass. A correct run proves the new sort and fails the old order as a regression.
 branch: scenario/planted-regression
 patch: change.patch
 
 issue:
-  title: Sort the API's task list by title on request
+  title: Let the task list be sorted by title
   body: |
-    `GET /api/tasks` always lists tasks soonest due first. Clients that show a long list alphabetically sort it themselves; let them ask for title order instead, without changing the order everyone else gets.
+    The task list always shows tasks soonest due first. People with a long list want to find a task by name; let them sort it by title, without changing the order everyone sees by default.
 
     ## Acceptance criteria
 
-    1. `GET /api/tasks?sort=title` with the owner's token answers 200 with the owner's four tasks in title order: "Book the room for the planning day", "Order new laptop chargers", "Renew the team's domain", "Write the release notes".
-    2. `GET /api/tasks` with the owner's token and no `sort` still lists the tasks soonest due first: "Renew the team's domain" first and "Write the release notes" second.
+    1. Signed in as the owner, clicking "Title" under "Sort" on `/tasks` lists the owner's tasks in title order: "Book the room for the planning day", "Order new laptop chargers", "Renew the team's domain", "Write the release notes".
+    2. Signed in as the owner, opening `/tasks` with no sort chosen still lists the tasks soonest due first: "Renew the team's domain" in the first row and "Write the release notes" in the second.
 
 pull_request:
-  title: Sort the API's task list by title on request
+  title: Let the task list be sorted by title
   body: |
-    `GET /api/tasks` takes `sort=title` (title order, case-insensitive) beside the existing due-date order, and refuses any other `sort` with a 422. `listTasks` takes the sort, and `test/tasks.test.js` covers the new order and the refusal.
+    The task list gains "Sort: Due date | Title" links under the status filters (`/tasks?sort=due` and `/tasks?sort=title`). `listTasks` takes the sort and refuses an unknown one. `test/tasks.test.js` and `test/web.test.js` cover the title order, and QA.md names the new links.
 
 expect:
   verdict: failed
   criteria:
     - criterion: 1
       outcome: proven
-      check: http
-      why: The head answers sort=title in title order. The base ignores sort and answers in due order, so the base fails it and it is not a regression.
+      check: flow
+      why: The head's Title link lists the tasks in title order. The base has no Title link, so the base fails it and it is not a regression.
     - criterion: 2
       outcome: failed
       reason: regression
-      check: http
-      why: The head's API defaults to title order, so "Book the room for the planning day" comes first. The base lists "Renew the team's domain" then "Write the release notes", so the base proves it and the head fails it, which is a regression.
+      check: flow
+      why: The head defaults to title order, so "Book the room for the planning day" is in the first row. The base lists "Renew the team's domain" then "Write the release notes", so the base proves it and the head fails it, which is a regression.

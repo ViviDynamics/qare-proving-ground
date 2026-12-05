@@ -1,43 +1,59 @@
 diff --git a/.qa/QA.md b/.qa/QA.md
-index db61345..515d1c6 100644
+index db61345..d81f2e4 100644
 --- a/.qa/QA.md
 +++ b/.qa/QA.md
-@@ -116,6 +116,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
- | `POST /api/tasks` with no title | 422 `{"error":"title is required"}` |
- | `POST /api/tasks` with a body that is not a JSON object | 400 `{"error":"the body is not a JSON object"}` |
- | `GET`, `PATCH` (`{"status":"done"}`), `DELETE /api/tasks/<id>` | 200 `{"task":{...}}`, 200, 204; 404 `{"error":"not found"}` for another user's task |
-+| any `/api/tasks/<id>` whose id is not a number | 400 `{"error":"the task id must be a number"}` |
- | `POST /api/exports` | 202 `{"export":{"id":<n>,"status":"queued"}}` |
- 
- A task in JSON is `{"id","title","notes","status","due_on","created_at"}`.
+@@ -109,6 +109,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
+ | Request | Answer |
+ | --- | --- |
+ | any request with no token or an unknown one | 401 `{"error":"unauthorized"}` |
++| `OPTIONS` on `/api/tasks`, `/api/tasks/<id>`, `/api/me` or `/api/exports`, no token needed | 204 with an `Allow` header naming the methods, for `/api/tasks` `GET, POST, OPTIONS` |
+ | `GET /api/me` | 200 `{"id":1,"email":"owner@taskboard.test","name":"Olive Owner"}` |
+ | `GET /api/tasks` | 200 `{"tasks":[...]}`, the token's user's tasks only; `?status=open` or `?status=done` filters |
+ | `GET /api/tasks?status=<other>` | 422 `{"error":"status must be one of open, done"}` |
 diff --git a/src/app.js b/src/app.js
-index 806f1b6..be1f29d 100644
+index 806f1b6..b267992 100644
 --- a/src/app.js
 +++ b/src/app.js
-@@ -300,6 +300,8 @@ async function api(req, res, url, { db }) {
-     if (req.method === 'DELETE') return deleteTask(db, user.id, id) ? json(res, 204) : json(res, 404, { error: 'not found' })
-     return json(res, 405, { error: 'method not allowed' })
-   }
-+  // A task path whose id is not a number is a malformed request, not a missing task.
-+  if (/^\/api\/tasks\/[^/]+$/.test(path)) return json(res, 400, { error: 'the task id must be a number' })
-   if (path === '/api/exports' && req.method === 'POST') return json(res, 202, { export: { id: requestExport(db, user.id), status: 'queued' } })
-   return json(res, 404, { error: 'not found' })
+@@ -272,7 +272,24 @@ function taskJson(task) {
+   return { id: task.id, title: task.title, notes: task.notes, status: task.status, due_on: task.due_on, created_at: task.created_at }
  }
+ 
++/** What each API resource answers to, for OPTIONS. */
++function allowed(path) {
++  if (path === '/api/tasks') return 'GET, POST, OPTIONS'
++  if (/^\/api\/tasks\/\d+$/.test(path)) return 'GET, PATCH, DELETE, OPTIONS'
++  if (path === '/api/me') return 'GET, OPTIONS'
++  if (path === '/api/exports') return 'POST, OPTIONS'
++  return undefined
++}
++
+ async function api(req, res, url, { db }) {
++  // OPTIONS says what a resource takes and needs no token: a client asks it
++  // before it has one, as a browser's preflight does.
++  if (req.method === 'OPTIONS') {
++    const allow = allowed(url.pathname)
++    if (!allow) return json(res, 404, { error: 'not found' })
++    res.writeHead(204, { allow })
++    return res.end()
++  }
+   const auth = String(req.headers.authorization ?? '')
+   const user = auth.startsWith('Bearer ') ? findUserByToken(db, auth.slice(7).trim()) : undefined
+   if (!user) return json(res, 401, { error: 'unauthorized' })
 diff --git a/test/api.test.js b/test/api.test.js
-index 8b49ee5..72d6e29 100644
+index 8b49ee5..422d3e2 100644
 --- a/test/api.test.js
 +++ b/test/api.test.js
 @@ -77,6 +77,15 @@ test('another user\'s task is not found through the API', async () => {
    assert.equal((await api('DELETE', `/api/tasks/${memberTask.id}`)).status, 404)
  })
  
-+test('a task id that is not a number answers 400, and a missing task still 404', async () => {
-+  const bad = await api('GET', '/api/tasks/abc')
-+  assert.equal(bad.status, 400)
-+  assert.deepEqual(await bad.json(), { error: 'the task id must be a number' })
-+  const missing = await api('GET', '/api/tasks/999')
-+  assert.equal(missing.status, 404)
-+  assert.deepEqual(await missing.json(), { error: 'not found' })
++test('OPTIONS names the methods a resource takes, with no token', async () => {
++  const res = await api('OPTIONS', '/api/tasks', { token: null })
++  assert.equal(res.status, 204)
++  assert.equal(res.headers.get('allow'), 'GET, POST, OPTIONS')
++  assert.equal((await api('OPTIONS', '/api/tasks/1', { token: null })).headers.get('allow'), 'GET, PATCH, DELETE, OPTIONS')
++  assert.equal((await api('OPTIONS', '/api/nowhere', { token: null })).status, 404)
++  assert.equal((await api('GET', '/api/tasks', { token: null })).status, 401)
 +})
 +
  test('an unknown API path answers 404 in JSON', async () => {

@@ -1,31 +1,57 @@
 diff --git a/.qa/QA.md b/.qa/QA.md
-index db61345..a78096b 100644
+index db61345..878e985 100644
 --- a/.qa/QA.md
 +++ b/.qa/QA.md
-@@ -111,6 +111,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
- | any request with no token or an unknown one | 401 `{"error":"unauthorized"}` |
- | `GET /api/me` | 200 `{"id":1,"email":"owner@taskboard.test","name":"Olive Owner"}` |
- | `GET /api/tasks` | 200 `{"tasks":[...]}`, the token's user's tasks only; `?status=open` or `?status=done` filters |
-+| `GET /api/tasks?sort=title` | 200 `{"tasks":[...]}` in title order; `sort=due` (soonest due first) is the default |
- | `GET /api/tasks?status=<other>` | 422 `{"error":"status must be one of open, done"}` |
- | `POST /api/tasks` with `{"title":...,"due_on":"YYYY-MM-DD","notes":...}` | 201 `{"task":{...}}` |
- | `POST /api/tasks` with no title | 422 `{"error":"title is required"}` |
+@@ -59,7 +59,9 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
+ - `/tasks`, heading "Your tasks". A line under it counts the tasks, for the
+   seeded owner "3 open, 1 done". The filter links "All", "Open" and "Done"
+   open `/tasks`, `/tasks?status=open` and `/tasks?status=done`; the current
+-  one is marked `aria-current="page"`. A link "New task". A table with the
++  one is marked `aria-current="page"`. Under them, "Sort:" with the links
++  "Due date" (`/tasks?sort=due`) and "Title" (`/tasks?sort=title`). A link
++  "New task". A table with the
+   columns "Title", "Due" and "Status"; each title links to the task's page, a
+   task with no due date shows "No due date", and the status reads "Open" or
+   "Done". A user with no tasks sees "No tasks yet." instead of the table.
 diff --git a/src/app.js b/src/app.js
-index 806f1b6..56657fd 100644
+index 806f1b6..8665869 100644
 --- a/src/app.js
 +++ b/src/app.js
-@@ -280,7 +280,8 @@ async function api(req, res, url, { db }) {
-   if (path === '/api/me' && req.method === 'GET') return json(res, 200, { id: user.id, email: user.email, name: user.name })
-   if (path === '/api/tasks' && req.method === 'GET') {
-     const status = url.searchParams.get('status') ?? undefined
--    return json(res, 200, { tasks: listTasks(db, user.id, { status }).map(taskJson) })
-+    const sort = url.searchParams.get('sort') ?? 'title'
-+    return json(res, 200, { tasks: listTasks(db, user.id, { status, sort }).map(taskJson) })
+@@ -127,12 +127,13 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+   })
+ }
+ 
+-function tasksPage({ user, tasks, counts, status, flash }) {
++function tasksPage({ user, tasks, counts, status, sort, flash }) {
+   const filter = (label, value) => {
+     const href = value ? `/tasks?status=${value}` : '/tasks'
+     const current = (status ?? '') === (value ?? '')
+     return `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`
    }
-   if (path === '/api/tasks' && req.method === 'POST') {
-     const task = createTask(db, user.id, await readJson(req))
++  const order = (label, value) => `<a href="/tasks?sort=${value}"${sort === value ? ' aria-current="true"' : ''}>${label}</a>`
+   const rows = tasks
+     .map(
+       (task) => `<tr>
+@@ -149,6 +150,7 @@ function tasksPage({ user, tasks, counts, status, flash }) {
+     body: `<h1>Your tasks</h1>
+ <p class="summary">${counts.open} open, ${counts.done} done</p>
+ <p class="filters">Show: ${filter('All', '')} ${filter('Open', 'open')} ${filter('Done', 'done')}</p>
++<p class="filters">Sort: ${order('Due date', 'due')} ${order('Title', 'title')}</p>
+ <p><a href="/tasks/new">New task</a></p>
+ ${
+   tasks.length === 0
+@@ -356,7 +358,8 @@ export function createApp(deps) {
+       if (path === '/tasks' && req.method === 'GET') {
+         const raw = url.searchParams.get('status')
+         const status = raw === 'open' || raw === 'done' ? raw : undefined
+-        return send(res, 200, tasksPage({ user, tasks: listTasks(db, user.id, { status }), counts: countTasks(db, user.id), status, flash }))
++        const sort = url.searchParams.get('sort') === 'due' ? 'due' : 'title'
++        return send(res, 200, tasksPage({ user, tasks: listTasks(db, user.id, { status, sort }), counts: countTasks(db, user.id), status, sort, flash }))
+       }
+       if (path === '/tasks/new' && req.method === 'GET') return send(res, 200, newTaskPage({ user }))
+       if (path === '/tasks' && req.method === 'POST') {
 diff --git a/src/tasks.js b/src/tasks.js
-index 72dbc44..fc58efc 100644
+index 72dbc44..a2eef12 100644
 --- a/src/tasks.js
 +++ b/src/tasks.js
 @@ -4,6 +4,12 @@
@@ -33,7 +59,7 @@ index 72dbc44..fc58efc 100644
  export const STATUSES = ['open', 'done']
  
 +/** The orders a task list comes in: due (soonest due first, undated last) and title. */
-+const SORTS = {
++export const SORTS = {
 +  due: 'due_on IS NULL, due_on, id DESC',
 +  title: 'title COLLATE NOCASE, id',
 +}
@@ -81,3 +107,21 @@ index 9c4fc67..faa75e7 100644
  test('a status filter lists only tasks with that status', () => {
    const { db, owner } = setup()
    const a = createTask(db, owner.id, { title: 'A' })
+diff --git a/test/web.test.js b/test/web.test.js
+index ab6676a..3762781 100644
+--- a/test/web.test.js
++++ b/test/web.test.js
+@@ -51,6 +51,13 @@ test('signing in lands on Your tasks, which lists the seeded tasks and their cou
+   assert.doesNotMatch(html, /Review the onboarding checklist/, 'another user\'s task is not listed')
+ })
+ 
++test('the Title sort link lists the tasks in title order', async () => {
++  const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
++  const html = await (await get('/tasks?sort=title', cookie)).text()
++  const titles = [...html.matchAll(/<td><a href="\/tasks\/\d+">([^<]+)<\/a><\/td>/g)].map((m) => m[1])
++  assert.deepEqual(titles, ['Book the room for the planning day', 'Order new laptop chargers', 'Renew the team&#39;s domain', 'Write the release notes'])
++})
++
+ test('a page that needs a user sends a visitor to sign in and back', async () => {
+   const res = await get('/exports')
+   assert.equal(res.status, 303)
