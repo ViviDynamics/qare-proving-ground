@@ -41,7 +41,7 @@ services:
     depends_on:
       - mailpit
       - objects
-    # Healthy once /up answers 200: listening, with the exports bucket made.
+    # Healthy once /up answers 200: the app is listening.
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/up"]
       interval: 2s

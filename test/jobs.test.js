@@ -50,6 +50,14 @@ test('the Exports page queues an export, and once the job ran its Download link 
   assert.equal((await fetch(`${stack.base}${link}`, { headers: { cookie: owner } })).status, 404, 'another user cannot download it')
 })
 
+test('an export makes the storage bucket when it does not exist yet', async () => {
+  stack.s3.buckets.clear()
+  const owner = findUserByEmail(stack.db, 'owner@taskboard.test')
+  const exportId = requestExport(stack.db, owner.id)
+  assert.equal((await runNextJob(stack.db, stack.jobDeps)).outcome, 'done')
+  assert.ok(stack.s3.buckets.get('taskboard-exports').has(`exports/${owner.id}/${exportId}.csv`))
+})
+
 test('a job that keeps failing is retried, then marked failed with its export', async () => {
   const owner = findUserByEmail(stack.db, 'owner@taskboard.test')
   const exportId = requestExport(stack.db, owner.id)
