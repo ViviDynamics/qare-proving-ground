@@ -69,7 +69,7 @@ every page, label, seeded record and API answer.
 | `qare.yml` | pull requests from this repository, manual runs | Calls `ViviDynamics/qare/.github/workflows/pipeline.yml` at a pinned release, on GitHub-hosted runners |
 | `ci.yml` | pushes to main, pull requests | The test suite, the scenarios validated and their patches applied, and the QA stack booted, seeded and smoke-tested outside qare |
 | `disclosure-guard.yml` | every push and pull request | Blocks infrastructure detail and private terms from this public repository |
-| `score.yml` | hourly, when qare's newest release has no score yet; manual runs naming a release | Runs every scenario on the release, at most two at once, and lands its score in [results/](results/) |
+| `score.yml` | daily at 06:23 UTC, when qare's newest release has no score yet; manual runs naming a release | Runs every scenario on the release, at most two at once, and lands its score in [results/](results/) |
 
 ## Scenarios
 

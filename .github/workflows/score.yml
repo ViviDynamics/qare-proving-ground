@@ -6,10 +6,10 @@ name: Score
 # for and read, and the release's page (results/<release>.md) and its row in
 # the running table land on main through a pull request.
 #
-# Started two ways. Every hour, it reads qare's newest public release and
-# scores it when no page exists for it yet and no score of it is waiting to
-# merge, so a release is picked up within about an hour of being published,
-# with no credential reaching from qare to here. By hand, it scores the
+# Started two ways. Once a day (06:23 UTC), it reads qare's newest public
+# release and scores it when no page exists for it yet and no score of it is
+# waiting to merge, so the newest release is scored within a day, releases cut
+# in between are skipped, and no credential reaches from qare to here. By hand, it scores the
 # release named (the newest when left empty), again if it was scored before.
 # A wrong answer fails nothing here and blocks no qare release (qare#483 is
 # the gate, later): it is reported on the page.
@@ -45,7 +45,7 @@ on:
         required: false
         default: ''
   schedule:
-    - cron: '23 * * * *'
+    - cron: '23 6 * * *'
 
 permissions: {}
 
@@ -198,7 +198,7 @@ jobs:
           CONCURRENCY: ${{ needs.prepare.outputs.concurrency }}
           # The scenarios this run ran; the rest keep an earlier run's scores.
           SCENARIOS: ${{ join(fromJSON(needs.prepare.outputs.scenarios), ' ') }}
-          TRIGGER: ${{ github.event_name == 'schedule' && 'by the hourly check for an unscored release' || 'by hand, from the Score workflow' }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'by the daily check for an unscored release' || 'by hand, from the Score workflow' }}
         run: |
           set -euo pipefail
           mkdir -p records
