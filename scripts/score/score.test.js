@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { pinWorkflow, ROOT } from '../scenarios/branch.js'
 import { loadScenario } from '../scenarios/load.js'
 import { changesSince, combined, majority, missingRecord, scoreRuns, scoreScenario, summarize } from './compare.js'
+import { trackedIssues } from './run.js'
 import { cell, duration, renderData, renderPage, TABLE_END, TABLE_START, tableRow, updateTable, upgradeRow } from './render.js'
 
 const scenario = (name) => loadScenario(join(ROOT, 'scenarios', name))
@@ -252,4 +253,15 @@ test('a running-table row from before repeats gains its run columns', () => {
   const row = '| [2026.12.12](2026.12.12.md) | 7 of 12 | 5 | 0 | 1 | 5 of 7 | 8 of 12 | 0 of 1 |'
   assert.equal(upgradeRow(row), `${row} 1 | not measured |`)
   assert.equal(upgradeRow(upgradeRow(row)), upgradeRow(row))
+})
+
+test("a repeat's stub issue is the one its refusal comment says it is tracked in", () => {
+  const comments = [
+    { created_at: '2026-12-06T09:00:00Z', body: 'QARE refused this run: `status.uptime.test` has no stub. Tracked in #17 (qare-stub: status.uptime.test); this pull request is registered.' },
+    { created_at: '2026-12-06T10:05:00Z', body: 'QARE refused this run: `status.uptime.test` has no stub. Tracked in #17 (qare-stub: status.uptime.test); this pull request is registered.' },
+    { created_at: '2026-12-06T10:06:00Z', body: 'Someone wrote: Tracked in #99' },
+  ]
+  assert.deepEqual(trackedIssues(comments, '2026-12-06T10:00:00Z'), [17])
+  assert.deepEqual(trackedIssues(comments, '2026-12-06T11:00:00Z'), [])
+  assert.deepEqual(trackedIssues(undefined, '2026-12-06T10:00:00Z'), [])
 })

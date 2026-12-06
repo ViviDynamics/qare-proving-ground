@@ -140,10 +140,36 @@ export async function collect(run, scenario, record, { repo, tokens }) {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
-  // Stub issues the run filed or touched: titled for a host, updated since the run began.
+  // Stub issues the run filed or touched: titled for a host, and either updated
+  // since the run began or named in the refusal comment the run left on its
+  // pull request. A repeat on the same pull request finds the stub issue an
+  // earlier run filed and registered that pull request on, so it leaves the
+  // issue untouched and only comments; the comment is its report.
   const since = encodeURIComponent(run.run_started_at)
   const issues = await list(`repos/${repo}/issues?state=all&since=${since}&per_page=100`, { token: tokens.read })
-  record.stubIssues = issues.filter((i) => !i.pull_request && /stub/i.test(i.title)).map((i) => ({ number: i.number, title: i.title, url: i.html_url }))
+  const stub = (i) => !i.pull_request && /stub/i.test(i.title)
+  const found = new Map(issues.filter(stub).map((i) => [i.number, i]))
+  if (record.pullRequest?.number) {
+    const comments = await list(`repos/${repo}/issues/${record.pullRequest.number}/comments?since=${since}&per_page=100`, { token: tokens.read })
+    for (const number of trackedIssues(comments, run.run_started_at)) {
+      if (found.has(number)) continue
+      const issue = await api(`repos/${repo}/issues/${number}`, { token: tokens.read }).catch((error) => { if (isNotFound(error)) return null; throw error })
+      if (issue && stub(issue)) found.set(number, issue)
+    }
+  }
+  record.stubIssues = [...found.values()].map((i) => ({ number: i.number, title: i.title, url: i.html_url }))
+}
+
+/** Issue numbers a QARE refusal comment, posted since the run began, says it is tracked in. */
+export function trackedIssues(comments, startedAt) {
+  const start = Date.parse(startedAt)
+  const numbers = new Set()
+  for (const c of comments ?? []) {
+    if (Number.isFinite(start) && Date.parse(c.created_at) < start) continue
+    if (!/^QARE refused this run:/.test(String(c.body ?? ''))) continue
+    for (const m of String(c.body).matchAll(/Tracked in #(\d+)/g)) numbers.add(Number(m[1]))
+  }
+  return [...numbers]
 }
 
 function emptyRecord(scenario, release, repeat, repeats) {

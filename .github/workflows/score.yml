@@ -84,6 +84,7 @@ jobs:
       scenarios: ${{ steps.prepare.outputs.scenarios }}
       concurrency: ${{ steps.prepare.outputs.concurrency }}
       repeats: ${{ steps.prepare.outputs.repeats }}
+      sha: ${{ steps.sha.outputs.sha }}
       skip: ${{ steps.credential.outputs.missing == 'true' && 'true' || steps.prepare.outputs.skip }}
     steps:
       - id: credential
@@ -108,11 +109,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.credential.outputs.missing != 'true'
         with:
+          # main as it is now, not the commit this run was queued on: a score
+          # queued behind another must see the page that one merged, or it
+          # scores the release again on a stale base.
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.credential.outputs.missing != 'true'
         with:
           node-version: '24'
+      - id: sha
+        name: Note the main commit being scored with
+        if: steps.credential.outputs.missing != 'true'
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: prepare
         name: Resolve the release and the scenarios
         if: steps.credential.outputs.missing != 'true'
@@ -151,6 +160,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The main commit prepare read, so every scenario runs the same code.
+          ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -308,6 +319,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # main as it is now: the results commit is built on it, so its pull
+          # request applies cleanly even when main moved during the runs.
+          ref: main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
