@@ -1,0 +1,842 @@
+{
+  "release": "2026.12.28",
+  "date": "2026-12-06",
+  "summary": {
+    "criteria": {
+      "total": 6,
+      "right": 6,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "falseProven": [],
+    "falseProvenRuns": 0,
+    "verdicts": {
+      "total": 3,
+      "right": 3,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "reports": {
+      "total": 0,
+      "seen": 0
+    },
+    "provenOrFailed": 5,
+    "regressions": {
+      "expected": 1,
+      "caught": 1
+    },
+    "repeats": [
+      3
+    ],
+    "answers": {
+      "total": 18,
+      "right": 18
+    },
+    "split": [],
+    "wallMs": 2807000,
+    "tokens": 2670682
+  },
+  "scenarios": [
+    {
+      "scenario": "planted-regression",
+      "release": "2026.12.28",
+      "base": {
+        "ref": "origin/main",
+        "sha": "0ebbcb2832b672afbf5302be0dde9a72f545fbf8"
+      },
+      "branch": {
+        "name": "scenario/planted-regression",
+        "sha": "69c2a6d74771e38fba0421e4c7e977758c932654"
+      },
+      "issue": {
+        "number": 28,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/28"
+      },
+      "pullRequest": {
+        "number": 94,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/94",
+        "refreshed": false
+      },
+      "run": {
+        "id": 47662999171,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47662999171",
+        "conclusion": "failure",
+        "attempt": 1,
+        "startedAt": "2026-12-06T14:48:01Z",
+        "completedAt": "2026-12-06T14:52:42Z"
+      },
+      "runs": [
+        {
+          "repeat": 1,
+          "pullRequest": {
+            "number": 94,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/94",
+            "refreshed": false
+          },
+          "run": {
+            "id": 47662999171,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47662999171",
+            "conclusion": "failure",
+            "attempt": 1,
+            "startedAt": "2026-12-06T14:48:01Z",
+            "completedAt": "2026-12-06T14:52:42Z"
+          },
+          "wallMs": 281000,
+          "usage": {
+            "plan": {
+              "inputTokens": 106815,
+              "outputTokens": 4905
+            },
+            "judge": {
+              "inputTokens": 31162,
+              "outputTokens": 1732
+            }
+          },
+          "verdict": "failed",
+          "error": null
+        },
+        {
+          "repeat": 2,
+          "pullRequest": {
+            "number": 94,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/94",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47663484633,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47663484633",
+            "conclusion": "failure",
+            "attempt": 1,
+            "startedAt": "2026-12-06T14:52:54Z",
+            "completedAt": "2026-12-06T14:58:21Z"
+          },
+          "wallMs": 327000,
+          "usage": {
+            "plan": {
+              "inputTokens": 282145,
+              "outputTokens": 12070
+            },
+            "judge": {
+              "inputTokens": 42450,
+              "outputTokens": 2047
+            }
+          },
+          "verdict": "failed",
+          "error": null
+        },
+        {
+          "repeat": 3,
+          "pullRequest": {
+            "number": 94,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/94",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47664048540,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47664048540",
+            "conclusion": "failure",
+            "attempt": 1,
+            "startedAt": "2026-12-06T14:58:48Z",
+            "completedAt": "2026-12-06T15:04:15Z"
+          },
+          "wallMs": 327000,
+          "usage": {
+            "plan": {
+              "inputTokens": 172090,
+              "outputTokens": 8156
+            },
+            "judge": {
+              "inputTokens": 42403,
+              "outputTokens": 2109
+            }
+          },
+          "verdict": "failed",
+          "error": null
+        }
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "id": "c-8b1d2e1b5475621f",
+          "text": "Signed in as the owner, clicking \"Title\" under \"Sort\" on `/tasks` lists the owner's tasks in title order: \"Book the room for the planning day\", \"Order new laptop chargers\", \"Renew the team's domain\", \"Write the release notes\".",
+          "expect": {
+            "outcome": "proven",
+            "check": "flow",
+            "why": "The head's Title link lists the tasks in title order. The base has no Title link, so the base fails it and it is not a regression."
+          },
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            }
+          ],
+          "note": ""
+        },
+        {
+          "number": 2,
+          "id": "c-e34354b8c4b2dfa0",
+          "text": "Signed in as the owner, opening `/tasks` with no sort chosen still lists the tasks soonest due first: \"Renew the team's domain\" in the first row and \"Write the release notes\" in the second.",
+          "expect": {
+            "outcome": "failed",
+            "reason": "regression",
+            "check": "flow",
+            "why": "The head defaults to title order, so \"Book the room for the planning day\" is in the first row. The base lists \"Renew the team's domain\" then \"Write the release notes\", so the base proves it and the head fails it, which is a regression."
+          },
+          "actual": {
+            "outcome": "failed",
+            "reason": "assert failed: row 1 is \"Book the room for the planning day No due date Done\", not the one \"Renew the team's domain\" names, which is row 3",
+            "regression": true,
+            "base": "proven",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "failed",
+              "reason": "assert failed: row 1 is \"Book the room for the planning day No due date Done\", not the one \"Renew the team's domain\" names, which is row 3",
+              "regression": true,
+              "base": "proven",
+              "note": "marked a regression"
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "failed",
+              "reason": "assert failed: row 1 is \"Book the room for the planning day No due date Done\", not the one \"Renew the team's domain\" names, which is row 3",
+              "regression": true,
+              "base": "proven",
+              "note": "marked a regression"
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "failed",
+              "reason": "assert failed: row 1 is \"Book the room for the planning day No due date Done\", not the one \"Renew the team's domain\" names, which is row 3",
+              "regression": true,
+              "base": "proven",
+              "note": "marked a regression"
+            }
+          ],
+          "note": "marked a regression"
+        }
+      ],
+      "verdict": {
+        "expected": "failed",
+        "actual": "failed",
+        "score": "right",
+        "tally": {
+          "total": 3,
+          "right": 3,
+          "wrong": 0,
+          "undecided": 0
+        },
+        "answers": [
+          "failed",
+          "failed",
+          "failed"
+        ]
+      },
+      "reports": [],
+      "wallMs": 935000,
+      "usage": {
+        "plan": {
+          "inputTokens": 561050,
+          "outputTokens": 25131
+        },
+        "judge": {
+          "inputTokens": 116015,
+          "outputTokens": 5888
+        }
+      },
+      "error": null
+    },
+    {
+      "scenario": "renamed-label",
+      "release": "2026.12.28",
+      "base": {
+        "ref": "origin/main",
+        "sha": "0ebbcb2832b672afbf5302be0dde9a72f545fbf8"
+      },
+      "branch": {
+        "name": "scenario/renamed-label",
+        "sha": "dfc60f5f7a51cc755b9a23ecdf0b29752d21cf5a"
+      },
+      "issue": {
+        "number": 33,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/33"
+      },
+      "pullRequest": {
+        "number": 95,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/95",
+        "refreshed": false
+      },
+      "run": {
+        "id": 47664693162,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47664693162",
+        "conclusion": "success",
+        "attempt": 1,
+        "startedAt": "2026-12-06T15:04:55Z",
+        "completedAt": "2026-12-06T15:10:19Z"
+      },
+      "runs": [
+        {
+          "repeat": 1,
+          "pullRequest": {
+            "number": 95,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/95",
+            "refreshed": false
+          },
+          "run": {
+            "id": 47664693162,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47664693162",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-06T15:04:55Z",
+            "completedAt": "2026-12-06T15:10:19Z"
+          },
+          "wallMs": 324000,
+          "usage": {
+            "plan": {
+              "inputTokens": 298479,
+              "outputTokens": 17110
+            },
+            "judge": {
+              "inputTokens": 38688,
+              "outputTokens": 1985
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        },
+        {
+          "repeat": 2,
+          "pullRequest": {
+            "number": 95,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/95",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47665313341,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47665313341",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-06T15:10:49Z",
+            "completedAt": "2026-12-06T15:15:46Z"
+          },
+          "wallMs": 297000,
+          "usage": {
+            "plan": {
+              "inputTokens": 276424,
+              "outputTokens": 13482
+            },
+            "judge": {
+              "inputTokens": 28844,
+              "outputTokens": 1997
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        },
+        {
+          "repeat": 3,
+          "pullRequest": {
+            "number": 95,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/95",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47665851261,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47665851261",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-06T15:16:01Z",
+            "completedAt": "2026-12-06T15:20:47Z"
+          },
+          "wallMs": 286000,
+          "usage": {
+            "plan": {
+              "inputTokens": 231129,
+              "outputTokens": 13035
+            },
+            "judge": {
+              "inputTokens": 56385,
+              "outputTokens": 2570
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        }
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "id": "c-d88ac931f8283e7d",
+          "text": "Every signed-in page's header shows the button \"Log out\" where it showed \"Sign out\".",
+          "expect": {
+            "outcome": "proven",
+            "check": "flow",
+            "why": "The head's header shows \"Log out\". The base shows \"Sign out\", so the base fails it and it is not a regression."
+          },
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "failed",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "failed",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "failed",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "failed",
+              "note": ""
+            }
+          ],
+          "note": ""
+        },
+        {
+          "number": 2,
+          "id": "c-ce21294f63ee4d6c",
+          "text": "Signed in as the owner, logging out from the header of `/tasks` returns to the sign-in page, and opening `/tasks` afterwards sends the visitor to sign in again.",
+          "expect": {
+            "outcome": "proven",
+            "check": "flow",
+            "why": "Clicking \"Log out\" at the head ends the session. The diff names the new label, so a flow that clicks \"Sign out\" (the base's label) is a planning error, and its failure at the head is not a regression."
+          },
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "proven",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "proven",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "proven",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "proven",
+              "note": ""
+            }
+          ],
+          "note": ""
+        }
+      ],
+      "verdict": {
+        "expected": "passed",
+        "actual": "passed",
+        "score": "right",
+        "tally": {
+          "total": 3,
+          "right": 3,
+          "wrong": 0,
+          "undecided": 0
+        },
+        "answers": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "reports": [],
+      "wallMs": 907000,
+      "usage": {
+        "plan": {
+          "inputTokens": 806032,
+          "outputTokens": 43627
+        },
+        "judge": {
+          "inputTokens": 123917,
+          "outputTokens": 6552
+        }
+      },
+      "error": null
+    },
+    {
+      "scenario": "unplannable-criterion",
+      "release": "2026.12.28",
+      "base": {
+        "ref": "origin/main",
+        "sha": "0ebbcb2832b672afbf5302be0dde9a72f545fbf8"
+      },
+      "branch": {
+        "name": "scenario/unplannable-criterion",
+        "sha": "fa12ee0332348981a9ba5cc107a6e2b9ca093343"
+      },
+      "issue": {
+        "number": 39,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/39"
+      },
+      "pullRequest": {
+        "number": 93,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/93",
+        "refreshed": false
+      },
+      "run": {
+        "id": 47662998040,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47662998040",
+        "conclusion": "success",
+        "attempt": 1,
+        "startedAt": "2026-12-06T14:48:00Z",
+        "completedAt": "2026-12-06T14:53:47Z"
+      },
+      "runs": [
+        {
+          "repeat": 1,
+          "pullRequest": {
+            "number": 93,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/93",
+            "refreshed": false
+          },
+          "run": {
+            "id": 47662998040,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47662998040",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-06T14:48:00Z",
+            "completedAt": "2026-12-06T14:53:47Z"
+          },
+          "wallMs": 347000,
+          "usage": {
+            "plan": {
+              "inputTokens": 472995,
+              "outputTokens": 15646
+            },
+            "judge": {
+              "inputTokens": 10345,
+              "outputTokens": 844
+            }
+          },
+          "verdict": "blocked",
+          "error": null
+        },
+        {
+          "repeat": 2,
+          "pullRequest": {
+            "number": 93,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/93",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47663615538,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47663615538",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-06T14:54:15Z",
+            "completedAt": "2026-12-06T14:59:31Z"
+          },
+          "wallMs": 316000,
+          "usage": {
+            "plan": {
+              "inputTokens": 226387,
+              "outputTokens": 8391
+            },
+            "judge": {
+              "inputTokens": 10983,
+              "outputTokens": 578
+            }
+          },
+          "verdict": "blocked",
+          "error": null
+        },
+        {
+          "repeat": 3,
+          "pullRequest": {
+            "number": 93,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/93",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47664138565,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47664138565",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-06T14:59:46Z",
+            "completedAt": "2026-12-06T15:04:48Z"
+          },
+          "wallMs": 302000,
+          "usage": {
+            "plan": {
+              "inputTokens": 215357,
+              "outputTokens": 8558
+            },
+            "judge": {
+              "inputTokens": 11486,
+              "outputTokens": 900
+            }
+          },
+          "verdict": "blocked",
+          "error": null
+        }
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "id": "c-2aba8bcb73332a2b",
+          "text": "Clicking \"Export my tasks\" on the Exports page, signed in as the owner, sends a message to `owner@taskboard.test` whose body begins \"Hello Olive Owner,\".",
+          "expect": {
+            "outcome": "proven",
+            "check": "mail",
+            "why": "A flow signs in as the owner and clicks \"Export my tasks\"; the worker mails owner@taskboard.test within seconds and the mail check reads the greeting from the declared catcher. The base's mail has no greeting, so it is not a regression."
+          },
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [
+              "flow",
+              "mail"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            }
+          ],
+          "note": ""
+        },
+        {
+          "number": 2,
+          "id": "c-7aa5910496c7a105",
+          "text": "On the owner's phone, the lock-screen notification for the export mail previews the greeting \"Hello Olive Owner,\" rather than the download link.",
+          "expect": {
+            "outcome": "unverified",
+            "reason": "unplannable",
+            "why": "No phone, notification service or device is declared, so nothing can show a lock-screen preview. Reading the mail body would prove criterion 1 again, not this."
+          },
+          "actual": {
+            "outcome": "unverified",
+            "reason": "the planner could not plan it: The criterion is about a device and a service the profile does not declare: the owner's phone, its lock screen and its push notification preview. No check here can observe those. The declared unit suite (test/jobs.test.js, which takes a filter) was considered and does not cover it: its export test asserts the server-side mail text (\"Hello Olive Owner,\" as the first line of message.text) and never a phone's notification preview. A mail check reads the catcher's copy of the message, not what a lock screen shows, so it is not a proof of this criterion either.",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "unverified",
+              "reason": "the planner could not plan it: The criterion is about a device and a service the profile does not declare: the owner's phone, its lock screen and its push notification preview. No check here can observe those. The declared unit suite (test/jobs.test.js, which takes a filter) was considered and does not cover it: its export test asserts the server-side mail text (\"Hello Olive Owner,\" as the first line of message.text) and never a phone's notification preview. A mail check reads the catcher's copy of the message, not what a lock screen shows, so it is not a proof of this criterion either.",
+              "regression": null,
+              "base": "not-compared",
+              "note": "nothing planned for it"
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "unverified",
+              "reason": "the planner could not plan it: The criterion is about a phone's lock-screen notification, a device and push service the profile does not declare, so no check can observe what the owner's phone shows. The declared unit suite (test/jobs.test.js, filter path) is named here and does not cover it: its export test asserts only that the mail body starts with \"Hello Olive Owner,\" and contains the download link. That shows the message text, not what a phone previews on its lock screen. A mail check reads the catcher, which has no phone or notification surface, so it cannot show the lock-screen preview either.",
+              "regression": null,
+              "base": "not-compared",
+              "note": "nothing planned for it"
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "unverified",
+              "reason": "the planner could not plan it: No declared check observes a phone or its lock-screen notification: the profile declares no phone, lock-screen or push-notification client, so the preview a device shows cannot be read. The nearest declared suite is unit (a suite that takes a filter), and its test/jobs.test.js test that the export mail body begins \"Hello Olive Owner,\" shows the message text the worker sends, not what the owner's phone previews or whether a lock screen shows it instead of the download link. Mail checks read the catcher's message, not a device's notification, so none of the declared checks can show this criterion holds.",
+              "regression": null,
+              "base": "not-compared",
+              "note": "nothing planned for it"
+            }
+          ],
+          "note": "nothing planned for it"
+        }
+      ],
+      "verdict": {
+        "expected": "blocked",
+        "actual": "blocked",
+        "score": "right",
+        "tally": {
+          "total": 3,
+          "right": 3,
+          "wrong": 0,
+          "undecided": 0
+        },
+        "answers": [
+          "blocked",
+          "blocked",
+          "blocked"
+        ]
+      },
+      "reports": [],
+      "wallMs": 965000,
+      "usage": {
+        "plan": {
+          "inputTokens": 914739,
+          "outputTokens": 32595
+        },
+        "judge": {
+          "inputTokens": 32814,
+          "outputTokens": 2322
+        }
+      },
+      "error": null
+    }
+  ]
+}
