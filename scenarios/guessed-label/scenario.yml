@@ -1,0 +1,37 @@
+# The criteria name a field by its purpose, "an email address", and the page
+# labels it "Email". The page is new, so exploring the base cannot show it; the
+# diff gives the label. A planner that writes the criterion's words into its
+# locator waits for a textbox that does not exist, and a timeout is not an
+# environment failure.
+name: guessed-label
+about: A new password reset page asks for an email address in a textbox labelled "Email". The criteria call it "an email address", the base has no such page to explore, and the diff names the label. A correct run plans with the diff's label and proves both criteria; a run that guesses "Email address" from the criteria's words times out and must not call that an environment failure.
+intake: fi-a91453325c
+branch: scenario/guessed-label
+patch: change.patch
+
+issue:
+  title: Let people ask for a password reset
+  body: |
+    People who forget their password have no way back in. Give them a page to ask for a reset, linked from the sign-in page. The reset mail itself comes in a later change; this one is the page and its answer.
+
+    ## Acceptance criteria
+
+    1. Signed out, `/forgot-password` asks for an email address in a single field, has no password field, and has the button "Send reset link".
+    2. Signed out, entering the email address `owner@taskboard.test` on `/forgot-password` and clicking "Send reset link" shows "If that address has an account, we have sent it a reset link."
+
+pull_request:
+  title: Let people ask for a password reset
+  body: |
+    Adds `/forgot-password`, linked from the sign-in page as "Forgot your password?". It asks for an email address and answers the same for any address, so it tells nobody which addresses have an account. Sending the mail comes next. QA.md and `test/web.test.js` follow.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: flow
+      why: The head's page has one textbox, labelled "Email", no password field, and the button. The diff names the label; a flow that looks for "Email address", the criterion's words, is a planning error, and its timeout is not an environment failure. The base has no such page, so it fails there and that is not a regression.
+    - criterion: 2
+      outcome: proven
+      check: flow
+      why: Filling the textbox labelled "Email" with the owner's address and clicking "Send reset link" shows the message at the head. The base answers the page with a sign-in redirect, so it fails there without a regression.

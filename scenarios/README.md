@@ -171,3 +171,4 @@ capacity. Results are recorded under [`../results/`](../results/).
 | [`binary-output`](binary-output/scenario.yml) | A check whose output is binary | proven; evidence uploaded |
 | [`renamed-label`](renamed-label/scenario.yml) | A button whose label the base shows differently | proven, proven, no false regression |
 | [`status-code`](status-code/scenario.yml) | Status-code and header criteria that want an http check and need no credential | proven, proven, by http checks |
+| [`guessed-label`](guessed-label/scenario.yml) | A field the criteria name by its purpose, on a page only the diff shows | proven, proven, by flows that use the diff's label |

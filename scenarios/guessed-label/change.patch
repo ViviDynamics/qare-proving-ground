@@ -1,0 +1,84 @@
+diff --git a/.qa/QA.md b/.qa/QA.md
+index db61345..02526b4 100644
+--- a/.qa/QA.md
++++ b/.qa/QA.md
+@@ -51,6 +51,12 @@ sign-in page (status 401) and shows the alert "Email or password is
+ incorrect." Any page that needs a user sends a visitor to
+ `/signin?next=<path>`, and signing in from there returns to that path.
+ 
++Under the form, the link "Forgot your password?" opens `/forgot-password`,
++heading "Reset your password", which needs no sign-in: the textbox labelled
++"Email" and the button "Send reset link". Sending shows the status message
++"If that address has an account, we have sent it a reset link." for any
++address. No mail is sent yet.
++
+ Once signed in, every page's header has the links "Tasks", "Exports" and
+ "Account", the button "Sign out", and the text "Signed in as <email>".
+ 
+diff --git a/src/app.js b/src/app.js
+index 806f1b6..3a49a76 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -123,6 +123,20 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
+   <label for="password">Password</label>
+   <input id="password" name="password" type="password" autocomplete="current-password" required>
+   <button type="submit">Sign in</button>
++</form>
++<p><a href="/forgot-password">Forgot your password?</a></p>`,
++  })
++}
++
++function forgotPasswordPage({ sent = false } = {}) {
++  return layout({
++    title: 'Reset your password',
++    body: `<h1>Reset your password</h1>
++${sent ? '<p class="flash" role="status">If that address has an account, we have sent it a reset link.</p>' : ''}
++<form method="post" action="/forgot-password">
++  <label for="email">Email</label>
++  <input id="email" name="email" type="email" autocomplete="username" required>
++  <button type="submit">Send reset link</button>
+ </form>`,
+   })
+ }
+@@ -340,6 +354,13 @@ export function createApp(deps) {
+         const id = startSession(db, signedIn.id)
+         return redirect(res, safeNext(form.next), { 'set-cookie': `${COOKIE}=${id}; Path=/; HttpOnly; SameSite=Lax` })
+       }
++      if (path === '/forgot-password' && req.method === 'GET') return send(res, 200, forgotPasswordPage())
++      if (path === '/forgot-password' && req.method === 'POST') {
++        // The same answer for any address, so the page tells nobody which ones
++        // have an account. The reset mail itself comes in a later change.
++        await readForm(req)
++        return send(res, 200, forgotPasswordPage({ sent: true }))
++      }
+       if (path === '/signout' && req.method === 'POST') {
+         endSession(db, sessionId)
+         return redirect(res, '/signin', { 'set-cookie': `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` })
+diff --git a/test/web.test.js b/test/web.test.js
+index ab6676a..5fd1425 100644
+--- a/test/web.test.js
++++ b/test/web.test.js
+@@ -29,6 +29,23 @@ test('the sign-in page has labelled Email and Password fields and a Sign in butt
+   assert.match(html, /<button type="submit">Sign in<\/button>/)
+ })
+ 
++test('the reset page asks for one labelled Email field and no password, linked from sign-in', async () => {
++  assert.match(await (await get('/signin')).text(), /<a href="\/forgot-password">Forgot your password\?<\/a>/)
++  const html = await (await get('/forgot-password')).text()
++  assert.match(html, /<h1>Reset your password<\/h1>/)
++  assert.match(html, /<label for="email">Email<\/label>/)
++  assert.doesNotMatch(html, /type="password"/)
++  assert.match(html, /<button type="submit">Send reset link<\/button>/)
++})
++
++test('sending a reset link answers the same for any address', async () => {
++  for (const email of ['owner@taskboard.test', 'nobody@taskboard.test']) {
++    const res = await post('/forgot-password', { email })
++    assert.equal(res.status, 200)
++    assert.match(await res.text(), /If that address has an account, we have sent it a reset link\./)
++  }
++})
++
+ test('a wrong password stays on the sign-in page with an error and sets no session', async () => {
+   const res = await post('/signin', { email: 'owner@taskboard.test', password: 'not-the-password' })
+   assert.equal(res.status, 401)
