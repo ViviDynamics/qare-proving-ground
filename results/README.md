@@ -36,6 +36,8 @@ the model endpoint's capacity:
 3. It waits for the QARE run on that head and reads what the run left: the
    judged result and the metrics (the `judge-artifacts` artifact), the plan
    (`plan.json`), the hosts the comment names and any stub issue filed.
+   A run that ended with no verdict at all (a registry that refused a pull, a
+   lost runner) has its failed jobs run once more first.
 4. It closes the pull request unmerged and the issue, and scores the run.
 
 Each criterion scores:

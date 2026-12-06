@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { pinWorkflow, ROOT } from '../scenarios/branch.js'
 import { loadScenario } from '../scenarios/load.js'
 import { changesSince, missingRecord, scoreScenario, summarize } from './compare.js'
-import { cell, duration, renderPage, TABLE_END, TABLE_START, tableRow, updateTable } from './render.js'
+import { cell, duration, renderData, renderPage, TABLE_END, TABLE_START, tableRow, updateTable } from './render.js'
 
 const scenario = (name) => loadScenario(join(ROOT, 'scenarios', name))
 const ids = (s) => s.issue.criteria.map((c) => c.id)
@@ -130,6 +130,16 @@ test('changes since the release before are keyed by scenario and criterion id', 
   const changes = changesSince({ release: '2026.12.13', scenarios: [before] }, [after])
   assert.deepEqual(changes, { release: '2026.12.13', changes: [{ scenario: 'real-fix', number: 1, from: { score: 'wrong', outcome: 'unverified' }, to: { score: 'right', outcome: 'proven' } }] })
   assert.equal(changesSince(null, [after]), null)
+})
+
+test('a run of some scenarios says which scores it kept from an earlier run of the release', () => {
+  const real = scenario('real-fix')
+  const host = scenario('undeclared-host')
+  const rerun = scoreScenario(real, record(real, { verdict: 'passed', criteria: ids(real).map((id) => ({ id, outcome: 'proven' })) }))
+  const kept = { ...scoreScenario(host, record(host, { verdict: 'refused', criteria: [] })), carried: true }
+  const page = renderPage({ release: '2026.12.14', scored: [rerun, kept], date: '2026-12-06', trigger: 'by hand', concurrency: 2, previous: null })
+  assert.match(page, /This run rescored real-fix\. undeclared-host kept the scores an earlier run of this release gave them/)
+  assert.equal(JSON.parse(renderData({ release: '2026.12.14', scored: [rerun, kept], date: '2026-12-06' })).scenarios[1].carried, undefined)
 })
 
 test('cells and durations', () => {

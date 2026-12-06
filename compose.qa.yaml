@@ -57,14 +57,17 @@ services:
       - web
   # The mail vendor's stand-in: accepts any message over SMTP on 1025 and
   # holds it in memory; its web interface and API are on 8025 under /mailpit.
+  # Each stub is pulled from its publisher's ghcr.io images, not Docker Hub,
+  # whose anonymous pull limit a shared GitHub-hosted runner address can
+  # exhaust and refuse a run's boot.
   mailpit:
-    image: axllent/mailpit:v1.27
+    image: ghcr.io/axllent/mailpit:v1.27
     environment:
       MP_WEBROOT: mailpit
   # The storage vendor's stand-in: a small S3-compatible server that checks
   # each request's Signature Version 4 against the stack's test key.
   objects:
-    image: rclone/rclone:1.71
+    image: ghcr.io/rclone/rclone:1.71
     command: ["serve", "s3", "/objects", "--addr", ":9000", "--auth-key", "qa-access-key,qa-secret-key"]
 volumes:
   data:
