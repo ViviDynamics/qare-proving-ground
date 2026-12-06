@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
 import { drainJobs, jobCounts, requestExport, runNextJob } from '../src/jobs.js'
 import { findUserByEmail } from '../src/users.js'
 import { form, signIn, startStack } from './helpers.js'
@@ -48,6 +49,24 @@ test('the Exports page queues an export, and once the job ran its Download link 
 
   const owner = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
   assert.equal((await fetch(`${stack.base}${link}`, { headers: { cookie: owner } })).status, 404, 'another user cannot download it')
+})
+
+test('the Download link with compressed=1 serves the same CSV gzip-compressed', async () => {
+  const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
+  const { body, ...headers } = form({})
+  await fetch(`${stack.base}/exports`, { method: 'POST', redirect: 'manual', headers: { ...headers, cookie }, body })
+  await drainJobs(stack.db, stack.jobDeps)
+  const page = await (await fetch(`${stack.base}/exports`, { headers: { cookie } })).text()
+  const link = /href="(\/exports\/\d+\/download)"/.exec(page)[1]
+  const plain = await (await fetch(`${stack.base}${link}`, { headers: { cookie } })).text()
+  const compressed = await fetch(`${stack.base}${link}?compressed=1`, { headers: { cookie } })
+  assert.equal(compressed.status, 200)
+  assert.equal(compressed.headers.get('content-type'), 'application/gzip')
+  assert.match(compressed.headers.get('content-disposition'), /filename="taskboard-export-\d+\.csv\.gz"/)
+  const bytes = Buffer.from(await compressed.arrayBuffer())
+  // Show what was served, so a run that fails here has the bytes to look at.
+  process.stdout.write(bytes)
+  assert.equal(gunzipSync(bytes).toString(), plain)
 })
 
 test('an export makes the storage bucket when it does not exist yet', async () => {
