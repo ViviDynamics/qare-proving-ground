@@ -15,6 +15,7 @@ a false proven comes later
 <!-- scoreboard:start -->
 | Release | Criteria right | Wrong | Undecided | False proven | Verdicts right | Proven or failed | Regressions caught |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| [2026.12.16](2026.12.16.md) | 7 of 12 | 5 | 0 | 0 | 5 of 7 | 6 of 12 | 1 of 1 |
 | [2026.12.15](2026.12.15.md) | 7 of 12 | 5 | 0 | 0 | 5 of 7 | 6 of 12 | 1 of 1 |
 | [2026.12.12](2026.12.12.md) | 7 of 12 | 5 | 0 | 1 | 5 of 7 | 8 of 12 | 0 of 1 |
 <!-- scoreboard:end -->
