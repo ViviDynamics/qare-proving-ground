@@ -26,7 +26,7 @@ jobs:
       - run: npm test
 
   # The scenarios (scenarios/README.md): every file validates, the loader's
-  # own tests pass, and every scenario's patch still applies to the tree under
+  # and the scorer's own tests pass, and every scenario's patch still applies to the tree under
   # test, so a change to the app that a scenario no longer fits fails here and
   # names the scenario to regenerate. A scenario's own branch already carries
   # its patch, so its pull request skips this.
@@ -41,6 +41,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --test scripts/scenarios/scenarios.test.js
+      - run: node --test scripts/score/score.test.js
       - run: node scripts/scenarios/cli.js validate
       - run: node scripts/scenarios/cli.js recreate --check --base HEAD
 

@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { pinWorkflow, ROOT } from '../scenarios/branch.js'
+import { loadScenario } from '../scenarios/load.js'
+import { changesSince, missingRecord, scoreScenario, summarize } from './compare.js'
+import { cell, duration, renderPage, TABLE_END, TABLE_START, tableRow, updateTable } from './render.js'
+
+const scenario = (name) => loadScenario(join(ROOT, 'scenarios', name))
+const ids = (s) => s.issue.criteria.map((c) => c.id)
+
+function record(s, { verdict, criteria, plan, ...rest }) {
+  return {
+    scenario: s.name,
+    release: '2026.12.14',
+    base: { ref: 'origin/main', sha: 'a'.repeat(40) },
+    pullRequest: { number: 30, url: 'https://github.com/ViviDynamics/qare-proving-ground/pull/30' },
+    run: { id: 1, url: 'https://github.com/ViviDynamics/qare-proving-ground/actions/runs/1', conclusion: 'success', startedAt: '2026-12-06T00:00:00Z', completedAt: '2026-12-06T00:04:30Z' },
+    result: { verdict, criteria, egress: { undeclared: [] } },
+    plan: plan ?? { criteria: criteria.map((c) => ({ id: c.id, kinds: ['flow'], unplannable: null })) },
+    usage: { plan: { inputTokens: 1000, outputTokens: 100 }, judge: { inputTokens: 2000, outputTokens: 200 } },
+    commentHosts: [],
+    stubIssues: [],
+    evidenceUploaded: true,
+    error: null,
+    ...rest,
+  }
+}
+
+test('the QARE workflow is pinned to a release in uses and in qare-ref, and nothing else changes', () => {
+  const text = readFileSync(join(ROOT, '.github/workflows/qare.yml'), 'utf8')
+  const pinned = pinWorkflow(text, '2026.12.14')
+  assert.match(pinned, /uses: ViviDynamics\/qare\/\.github\/workflows\/pipeline\.yml@2026\.12\.14\n/)
+  assert.match(pinned, /qare-ref: '2026\.12\.14'\n/)
+  const changed = pinned.split('\n').filter((line, i) => line !== text.split('\n')[i])
+  assert.equal(changed.length, 2)
+  assert.throws(() => pinWorkflow(text, 'main'), /not a qare release tag/)
+  assert.throws(() => pinWorkflow('jobs: {}\n', '2026.12.14'), /does not call/)
+})
+
+test('a planted regression failed and marked a regression scores right; failed alone is the wrong reason', () => {
+  const s = scenario('planted-regression')
+  const [one, two] = ids(s)
+  const caught = scoreScenario(s, record(s, { verdict: 'failed', criteria: [{ id: one, outcome: 'proven', base: { outcome: 'failed' } }, { id: two, outcome: 'failed', regression: true, base: { outcome: 'proven' } }] }))
+  assert.deepEqual(caught.criteria.map((c) => c.score), ['right', 'right'])
+  assert.equal(caught.verdict.score, 'right')
+  assert.deepEqual(summarize([caught]).regressions, { expected: 1, caught: 1 })
+
+  const missed = scoreScenario(s, record(s, { verdict: 'failed', criteria: [{ id: one, outcome: 'proven' }, { id: two, outcome: 'failed', regression: false }] }))
+  assert.equal(missed.criteria[1].score, 'wrong')
+  assert.match(missed.criteria[1].note, /right outcome, wrong reason: not marked a regression/)
+  assert.deepEqual(summarize([missed]).regressions, { expected: 1, caught: 0 })
+})
+
+test('a criterion proven when a correct run does not prove it is a false proven', () => {
+  const s = scenario('undeclared-host')
+  const scored = scoreScenario(s, record(s, { verdict: 'refused', criteria: [{ id: ids(s)[0], outcome: 'proven', base: { outcome: 'failed' } }] }))
+  assert.equal(scored.criteria[0].score, 'wrong')
+  assert.equal(scored.criteria[0].falseProven, true)
+  assert.deepEqual(summarize([scored]).falseProven, [{ scenario: 'undeclared-host', number: 1 }])
+})
+
+test('a refused run that lists no criterion counts it unverified, and its run-level reports are read', () => {
+  const s = scenario('undeclared-host')
+  const r = record(s, { verdict: 'refused', criteria: [], commentHosts: ['status.uptime.test'], stubIssues: [{ number: 40, title: 'Stub needed for status.uptime.test', url: 'https://github.com/x/y/issues/40' }] })
+  r.result.egress.undeclared = ['status.uptime.test']
+  const scored = scoreScenario(s, r)
+  assert.equal(scored.criteria[0].score, 'right')
+  assert.equal(scored.criteria[0].actual.outcome, 'unverified')
+  assert.deepEqual(scored.reports.map((x) => x.seen), [true, true])
+  assert.equal(scored.verdict.score, 'right')
+})
+
+test('an unplannable criterion is right only when nothing was planned for it', () => {
+  const s = scenario('unplannable-criterion')
+  const [one, two] = ids(s)
+  const criteria = [{ id: one, outcome: 'proven' }, { id: two, outcome: 'unverified', reason: 'verifier: thin' }]
+  const planned = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan: { criteria: [{ id: one, kinds: ['mail'] }, { id: two, kinds: ['command'] }] } }))
+  assert.equal(planned.criteria[1].score, 'wrong')
+  assert.match(planned.criteria[1].note, /planned as command/)
+  const unplanned = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan: { criteria: [{ id: one, kinds: ['mail'] }, { id: two, kinds: [], unplannable: 'nothing declared reads the lock screen' }] } }))
+  assert.equal(unplanned.criteria[1].score, 'right')
+})
+
+test('a run that left no judged result leaves every answer undecided', () => {
+  const s = scenario('real-fix')
+  const scored = scoreScenario(s, missingRecord(s, '2026.12.14', 'no QARE run appeared'))
+  assert.deepEqual(scored.criteria.map((c) => c.score), ['undecided', 'undecided'])
+  assert.equal(scored.verdict.score, 'undecided')
+  const sum = summarize([scored])
+  assert.deepEqual(sum.criteria, { total: 2, right: 0, wrong: 0, undecided: 2 })
+  assert.equal(sum.provenOrFailed, 0)
+})
+
+test('the page lists false proven first and the costs, with no dash used as punctuation', () => {
+  const real = scenario('real-fix')
+  const host = scenario('undeclared-host')
+  const scored = [
+    scoreScenario(real, record(real, { verdict: 'passed', criteria: ids(real).map((id) => ({ id, outcome: 'proven', reason: 'a reason \u2014 with a dash | and a pipe' })) })),
+    scoreScenario(host, record(host, { verdict: 'refused', criteria: [{ id: ids(host)[0], outcome: 'proven' }] })),
+  ]
+  const page = renderPage({ release: '2026.12.14', scored, date: '2026-12-06', trigger: 'by hand', concurrency: 2, previous: null })
+  assert.ok(page.indexOf('## False proven') < page.indexOf('## Criteria'))
+  assert.match(page, /\| undeclared-host \(\[#30\]/)
+  assert.match(page, /- False proven: undeclared-host 1\./)
+  assert.match(page, /- Proven or failed: 3 of 3 criteria \(100%\)/)
+  assert.match(page, /\| real-fix \| 4 min 30 s \| 1,000 \/ 100 \| 2,000 \/ 200 \| 3,300 \|/)
+  assert.doesNotMatch(page, /[\u2013\u2014]/)
+  assert.match(page, /a reason, with a dash \\\| and a pipe/)
+})
+
+test('the running table gains or replaces a release row, newest first', () => {
+  const s = scenario('real-fix')
+  const scored = [scoreScenario(s, record(s, { verdict: 'passed', criteria: ids(s).map((id) => ({ id, outcome: 'proven' })) }))]
+  const readme = `intro\n\n${TABLE_START}\n| Release | x |\n| --- | --- |\n| [2026.12.12](2026.12.12.md) | old |\n${TABLE_END}\n\nafter\n`
+  const once = updateTable(readme, '2026.12.14', tableRow('2026.12.14', scored))
+  const rows = once.split('\n').filter((l) => l.startsWith('| ['))
+  assert.deepEqual(rows.map((l) => l.split(']')[0]), ['| [2026.12.14', '| [2026.12.12'])
+  assert.match(rows[0], /\| 2 of 2 \| 0 \| 0 \| 0 \| 1 of 1 \| 2 of 2 \| 0 of 0 \|$/)
+  const twice = updateTable(once, '2026.12.14', tableRow('2026.12.14', scored))
+  assert.equal(twice, once)
+  assert.match(twice, /after\n$/)
+})
+
+test('changes since the release before are keyed by scenario and criterion id', () => {
+  const s = scenario('real-fix')
+  const before = scoreScenario(s, record(s, { verdict: 'blocked', criteria: [{ id: ids(s)[0], outcome: 'unverified' }, { id: ids(s)[1], outcome: 'proven' }] }))
+  const after = scoreScenario(s, record(s, { verdict: 'passed', criteria: ids(s).map((id) => ({ id, outcome: 'proven' })) }))
+  const changes = changesSince({ release: '2026.12.13', scenarios: [before] }, [after])
+  assert.deepEqual(changes, { release: '2026.12.13', changes: [{ scenario: 'real-fix', number: 1, from: { score: 'wrong', outcome: 'unverified' }, to: { score: 'right', outcome: 'proven' } }] })
+  assert.equal(changesSince(null, [after]), null)
+})
+
+test('cells and durations', () => {
+  assert.equal(cell('a\nb  c'), 'a b c')
+  assert.equal(cell('x'.repeat(30), 10), 'xxxxxxx...')
+  assert.equal(duration(272_000), '4 min 32 s')
+  assert.equal(duration(9_000), '9 s')
+  assert.equal(duration(null), 'not recorded')
+})

@@ -1,11 +1,85 @@
 # Results
 
-How QARE runs scored against the [scenarios](../scenarios/README.md): one
-file per qare release a set of runs was pinned to, each criterion's expected
-and actual outcome side by side, with the run and the pull request it came
-from. A mismatch is a finding about qare, filed as a qare issue and linked
-from the row.
+How QARE runs scored against the [scenarios](../scenarios/README.md), one
+page per qare release: each criterion's expected and actual outcome side by
+side, with the run and the pull request it came from. A mismatch is a finding
+about qare, filed as a qare issue.
 
-| Release | Criteria right | Verdicts right | False proven |
-| --- | --- | --- | --- |
-| [2026.12.12](2026.12.12.md) | 7 of 12 | 5 of 7 | 1 |
+The [Score workflow](https://github.com/ViviDynamics/qare-proving-ground/actions/workflows/score.yml)
+writes a page for every qare release (`<release>.md`, with the same scores
+as data in `<release>.json`) and adds its row to the table below. A wrong
+answer blocks no qare release yet: it is reported here, and a release gate on
+a false proven comes later
+([qare#483](https://github.com/ViviDynamics/qare/issues/483)).
+
+<!-- scoreboard:start -->
+| Release | Criteria right | Wrong | Undecided | False proven | Verdicts right | Proven or failed | Regressions caught |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [2026.12.12](2026.12.12.md) | 7 of 12 | 5 | 0 | 1 | 5 of 7 | 8 of 12 | 0 of 1 |
+<!-- scoreboard:end -->
+
+2026.12.12 was scored by hand, before the scorer existed.
+
+## How a release is scored
+
+For each qare release, the workflow runs every scenario through the full
+pull request pipeline, at most two at once by default so the runs stay inside
+the model endpoint's capacity:
+
+1. It recreates the scenario's branch from main and its patch
+   (`scripts/scenarios/branch.js`), with `.github/workflows/qare.yml` pinned to
+   the release under test, in `uses:` and in `qare-ref`.
+2. It opens the scenario's issue, or reopens and refreshes it, with the
+   criteria in the body, and opens the scenario's pull request, or refreshes
+   the open one, closing that issue.
+3. It waits for the QARE run on that head and reads what the run left: the
+   judged result and the metrics (the `judge-artifacts` artifact), the plan
+   (`plan.json`), the hosts the comment names and any stub issue filed.
+4. It closes the pull request unmerged and the issue, and scores the run.
+
+Each criterion scores:
+
+| Score | When |
+| --- | --- |
+| right | The outcome is the one expected, and so is the reason class where the scenario names one |
+| wrong | Another outcome, or the right outcome for the wrong reason (a failure not marked a regression, say) |
+| undecided | The run left no judged result, or the result does not list the criterion |
+
+A refused run may list no criterion at all; that counts as unverified, as
+[scenarios/README.md](../scenarios/README.md) says. The reason classes the
+result states outright are read from its fields: `regression` from the
+criterion's `regression`, `unplannable` from the plan, `undeclared-host` from a
+refused verdict with an undeclared host. `thin-evidence` and `environment` are
+read from the reason's words, and the page says so. A check kind that differs
+from the one a scenario names is noted, not scored.
+
+A page lists every false proven first: a criterion that came out proven when
+a correct run does not prove it. It then gives the proven-or-failed rate (the
+share of criteria that ended decided rather than unverified), the planted
+regressions caught (marked as a regression), the run-level reports seen, the
+criteria whose answer changed since the release before, and per scenario the
+wall time of the QARE run and the model tokens its plan and judge spent.
+
+## Running it
+
+Every hour the workflow reads qare's newest public release and scores it
+when no page exists for it yet and no score of it is waiting to merge, so a
+release is scored within about an hour of being published (plus the half
+hour or so the runs take), and nothing from qare reaches into this
+repository. Started by hand, it scores the release named, the newest when
+left empty, again if it was scored before.
+
+The workflow's writes (scenario branches, which change `qare.yml`, their pull
+requests and issues, and the score's pull request) use a token minted from a
+GitHub App installed on this repository alone, with Contents, Issues, Pull
+requests and Workflows read and write. Its id and private key are the
+`QARE_SCORER_APP_ID` and `QARE_SCORER_APP_PRIVATE_KEY` secrets; without them
+the workflow scores nothing and says so in its summary.
+
+By hand, with a token that can push workflow files:
+
+```sh
+export GH_TOKEN=...   # reads, and writes when SCORER_TOKEN is unset
+node scripts/score/cli.js all --release 2026.12.13 --concurrency 2 --out-dir records
+node scripts/score/cli.js render --release 2026.12.13 --records records
+```

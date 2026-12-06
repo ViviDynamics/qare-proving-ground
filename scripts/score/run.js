@@ -1,0 +1,181 @@
+// Run one scenario through the real pipeline on one qare release: recreate
+// its branch from main with QARE pinned to the release, open or refresh its
+// issue and its pull request, wait for the QARE run, and gather what the run
+// left (the judged result, the plan, the comment's hosts, any stub issue)
+// into a record that compare.js scores. The pull request and the issue are
+// closed after the run: scenario branches carry planted bugs and are never
+// merged.
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { git, recreateBranch, ROOT } from '../scenarios/branch.js'
+import { api, gh, isNotFound, list, sleep } from './github.js'
+
+export const LABEL = 'scenario'
+export const marker = (name) => `<!-- qare-proving-ground scenario: ${name} -->`
+const QARE_WORKFLOW_FILE = 'qare.yml'
+
+async function ensureLabel(repo, token) {
+  try {
+    await api(`repos/${repo}/labels/${LABEL}`, { token })
+  } catch (error) {
+    if (!isNotFound(error)) throw error
+    await api(`repos/${repo}/labels`, { method: 'POST', token, body: { name: LABEL, color: 'c5def5', description: 'A known-answer scenario issue, opened by the scorer' } })
+  }
+}
+
+/** The scenario's issue, opened or refreshed with the criteria in its body (QARE reads them from there alone). */
+export async function ensureIssue(scenario, { repo, tokens }) {
+  await ensureLabel(repo, tokens.write)
+  const body = `${marker(scenario.name)}\n\n${scenario.issue.body}`
+  const issues = await list(`repos/${repo}/issues?labels=${LABEL}&state=all&per_page=100`, { token: tokens.read })
+  const found = issues.filter((i) => !i.pull_request && String(i.body ?? '').includes(marker(scenario.name))).sort((a, b) => b.number - a.number)[0]
+  if (found) {
+    const issue = await api(`repos/${repo}/issues/${found.number}`, { method: 'PATCH', token: tokens.write, body: { title: scenario.issue.title, body, state: 'open' } })
+    return { number: issue.number, url: issue.html_url }
+  }
+  const issue = await api(`repos/${repo}/issues`, { method: 'POST', token: tokens.write, body: { title: scenario.issue.title, body, labels: [LABEL] } })
+  return { number: issue.number, url: issue.html_url }
+}
+
+/** The scenario's pull request: the open one refreshed (the push already started its run), else a new one. */
+export async function ensurePullRequest(scenario, issue, { repo, tokens }) {
+  const owner = repo.split('/')[0]
+  const body = `${scenario.pullRequest.body.trimEnd()}\n\nCloses #${issue.number}`
+  const open = await api(`repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${scenario.branch}`)}`, { token: tokens.read })
+  if (open.length > 0) {
+    const pr = await api(`repos/${repo}/pulls/${open[0].number}`, { method: 'PATCH', token: tokens.write, body: { title: scenario.pullRequest.title, body } })
+    return { number: pr.number, url: pr.html_url, refreshed: true }
+  }
+  const pr = await api(`repos/${repo}/pulls`, { method: 'POST', token: tokens.write, body: { title: scenario.pullRequest.title, body, head: scenario.branch, base: 'main' } })
+  return { number: pr.number, url: pr.html_url, refreshed: false }
+}
+
+/**
+ * The QARE run for a pushed head, once it has completed. An empty list means
+ * the run has not appeared yet, never that it finished: the wait for it to
+ * appear has its own deadline.
+ */
+export async function waitForRun(sha, branch, { repo, tokens, appearMs, completeMs, pollMs, log }) {
+  const started = Date.now()
+  let seen = null
+  for (;;) {
+    const page = await api(`repos/${repo}/actions/workflows/${QARE_WORKFLOW_FILE}/runs?event=pull_request&branch=${encodeURIComponent(branch)}&head_sha=${sha}&per_page=20`, { token: tokens.read })
+    const run = (page?.workflow_runs ?? []).filter((r) => r.head_sha === sha).sort((a, b) => b.id - a.id)[0]
+    if (run && !seen) {
+      seen = run
+      log(`QARE run ${run.html_url}`)
+    }
+    if (run?.status === 'completed') return run
+    const waited = Date.now() - started
+    if (!run && waited > appearMs) throw new Error(`no QARE run appeared for ${sha.slice(0, 12)} within ${Math.round(appearMs / 60000)} min`)
+    if (waited > completeMs) throw new Error(`the QARE run ${run?.html_url ?? ''} did not complete within ${Math.round(completeMs / 60000)} min`)
+    await sleep(pollMs)
+  }
+}
+
+function readJson(file) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+}
+
+/** What a completed run left: its judged result, its plan, its usage and its comment's hosts. */
+export async function collect(run, scenario, record, { repo, tokens }) {
+  const artifacts = (await api(`repos/${repo}/actions/runs/${run.id}/artifacts?per_page=100`, { token: tokens.read }))?.artifacts ?? []
+  const names = new Set(artifacts.filter((a) => !a.expired).map((a) => a.name))
+  const dir = mkdtempSync(join(tmpdir(), `score-${scenario.name}-`))
+  try {
+    for (const name of ['judge-artifacts', 'plan.json']) {
+      if (names.has(name)) await gh(['run', 'download', String(run.id), '-R', repo, '-n', name, '-D', join(dir, name)], { token: tokens.read })
+    }
+    const judged = readJson(join(dir, 'judge-artifacts', 'judged-result.json'))
+    const metrics = readJson(join(dir, 'judge-artifacts', 'metrics.json'))
+    const plan = readJson(join(dir, 'plan.json', 'plan.json'))
+    const comment = existsSync(join(dir, 'judge-artifacts', 'comment.md')) ? readFileSync(join(dir, 'judge-artifacts', 'comment.md'), 'utf8') : ''
+    if (judged) {
+      record.result = {
+        verdict: judged.verdict ?? null,
+        criteria: (judged.criteria ?? []).map((c) => ({
+          id: c.id,
+          outcome: c.outcome,
+          reason: c.reason ?? '',
+          regression: c.regression ?? null,
+          base: c.base ? { outcome: c.base.outcome ?? null } : null,
+          evidence: Array.isArray(c.evidence) ? c.evidence.length : 0,
+        })),
+        egress: { undeclared: judged.egress?.undeclared ?? [] },
+        qare: judged.environment?.versions?.qare ?? null,
+      }
+    } else record.error = `the run (${run.conclusion}) left no judged result`
+    if (plan) {
+      record.plan = {
+        criteria: (plan.criteria ?? []).map((c) => ({ id: c.id, kinds: [...new Set((c.checks ?? []).map((k) => k.kind).filter(Boolean))], unplannable: c.unplannable ?? null })),
+      }
+    }
+    record.usage = {
+      plan: metrics?.model?.plan ?? judged?.planUsage ?? plan?.usage ?? null,
+      judge: metrics?.model?.judge ?? judged?.judgeUsage ?? null,
+    }
+    const hosts = scenario.expect.report.filter((r) => r.host).map((r) => r.host)
+    record.commentHosts = [...new Set(hosts.filter((h) => comment.includes(h)))]
+    record.evidenceUploaded = names.has('execute-evidence') && judged !== null
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+  // Stub issues the run filed or touched: titled for a host, updated since the run began.
+  const since = encodeURIComponent(run.run_started_at)
+  const issues = await list(`repos/${repo}/issues?state=all&since=${since}&per_page=100`, { token: tokens.read })
+  record.stubIssues = issues.filter((i) => !i.pull_request && /stub/i.test(i.title)).map((i) => ({ number: i.number, title: i.title, url: i.html_url }))
+}
+
+/**
+ * Run one scenario on one release and return its record. Never throws: a
+ * failure is the record's error, and the criteria it left unanswered score
+ * as undecided.
+ */
+export async function runScenario(scenario, options) {
+  const { release, repo, tokens, base = 'origin/main', keepOpen = false, log = () => {} } = options
+  const timing = { appearMs: 10 * 60_000, completeMs: 120 * 60_000, pollMs: 20_000, ...options.timing }
+  const record = {
+    scenario: scenario.name,
+    release,
+    base: null,
+    branch: null,
+    issue: null,
+    pullRequest: null,
+    run: null,
+    result: null,
+    plan: null,
+    usage: { plan: null, judge: null },
+    commentHosts: [],
+    stubIssues: [],
+    evidenceUploaded: false,
+    error: null,
+  }
+  try {
+    if (base === 'origin/main') git(['fetch', '--quiet', 'origin', 'main'], { cwd: ROOT })
+    const baseSha = git(['rev-parse', '--verify', `${base}^{commit}`])
+    record.base = { ref: base, sha: baseSha }
+    record.issue = await ensureIssue(scenario, { repo, tokens })
+    log(`issue ${record.issue.url}`)
+    const push = `https://x-access-token:${tokens.write}@github.com/${repo}.git`
+    const { sha } = recreateBranch(scenario, { base, baseSha, pin: release, push })
+    record.branch = { name: scenario.branch, sha }
+    log(`${scenario.branch} at ${sha.slice(0, 12)}, QARE pinned to ${release}`)
+    record.pullRequest = await ensurePullRequest(scenario, record.issue, { repo, tokens })
+    log(`pull request ${record.pullRequest.url}${record.pullRequest.refreshed ? ' (refreshed)' : ''}`)
+    const run = await waitForRun(sha, scenario.branch, { repo, tokens, log, ...timing })
+    record.run = { id: run.id, url: run.html_url, conclusion: run.conclusion, attempt: run.run_attempt, startedAt: run.run_started_at, completedAt: run.updated_at }
+    log(`QARE run ${run.conclusion}`)
+    await collect(run, scenario, record, { repo, tokens })
+  } catch (error) {
+    record.error = error.message
+    log(`error: ${error.message}`)
+  } finally {
+    if (!keepOpen) {
+      // Best effort: a scenario's pull request is closed unmerged after its run.
+      if (record.pullRequest) await api(`repos/${repo}/pulls/${record.pullRequest.number}`, { method: 'PATCH', token: tokens.write, body: { state: 'closed' } }).catch((e) => log(`could not close the pull request: ${e.message}`))
+      if (record.issue) await api(`repos/${repo}/issues/${record.issue.number}`, { method: 'PATCH', token: tokens.write, body: { state: 'closed', state_reason: 'not_planned' } }).catch((e) => log(`could not close the issue: ${e.message}`))
+    }
+  }
+  return record
+}

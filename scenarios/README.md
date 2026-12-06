@@ -104,12 +104,14 @@ node scripts/scenarios/cli.js validate              # every scenario, every prob
 node scripts/scenarios/cli.js show real-fix         # one scenario as JSON: criteria, ids, expectations
 node scripts/scenarios/cli.js recreate --check      # every patch still applies to main
 node scripts/scenarios/cli.js recreate real-fix --push origin   # rebuild scenario/real-fix from main, force-push it
+node scripts/scenarios/cli.js recreate real-fix --pin 2026.12.13 # the same, with qare.yml pinned to a qare release
 node --test scripts/scenarios/scenarios.test.js     # the loader's own tests
 ```
 
 `recreate` takes scenario names (all of them when none is given), `--base`
-for a ref other than `main`, and `--trailer` for lines to end the commit
-message with. It works in a temporary worktree, so the checkout it runs from
+for a ref other than `main`, `--pin` for a qare release to pin the branch's
+`.github/workflows/qare.yml` to (in `uses:` and in `qare-ref`), and
+`--trailer` for lines to end the commit message with. It works in a temporary worktree, so the checkout it runs from
 is never touched.
 
 The loader refuses a scenario whose criteria and expectations do not pair one
@@ -120,6 +122,10 @@ explain its outcome, a verdict the outcomes contradict, a missing `why` or
 patch, and any key it does not know.
 
 ## Running a scenario
+
+The [Score workflow](../.github/workflows/score.yml) does this for every
+scenario on every qare release and writes the score
+([results/README.md](../results/README.md)). By hand:
 
 1. `node scripts/scenarios/cli.js recreate <name> --push origin`
 2. Open an issue with the scenario's `issue.title` and `issue.body`.
