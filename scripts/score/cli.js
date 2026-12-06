@@ -179,11 +179,19 @@ async function main(argv) {
   if (command === 'render') {
     const release = releaseOf(values.release)
     if (!values.records) throw new Error('render needs --records <dir>')
-    const scenarios = pick(scenariosOrExit(), values.scenarios)
-    const scored = scenarios.map((scenario) => {
+    const all = scenariosOrExit()
+    const ran = new Set(pick(all, values.scenarios).map((s) => s.name))
+    // A run of some scenarios rescores those alone: the others keep the
+    // scores an earlier run of this release gave them (results/<release>.json).
+    const earlier = existsSync(join(RESULTS, `${release}.json`)) ? JSON.parse(readFileSync(join(RESULTS, `${release}.json`), 'utf8')).scenarios ?? [] : []
+    const scored = all.flatMap((scenario) => {
+      if (!ran.has(scenario.name)) {
+        const kept = earlier.find((s) => s.scenario === scenario.name)
+        return kept ? [{ ...kept, carried: true }] : []
+      }
       const file = join(values.records, `${scenario.name}.json`)
       const record = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : missingRecord(scenario, release, "the scorer's job for this scenario left no record")
-      return scoreScenario(scenario, record)
+      return [scoreScenario(scenario, record)]
     })
     const date = new Date().toISOString().slice(0, 10)
     const previous = changesSince(previousScores(release), scored)

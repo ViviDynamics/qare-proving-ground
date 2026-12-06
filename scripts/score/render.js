@@ -54,6 +54,12 @@ function scenarioLinks(s) {
   return links.length > 0 ? ` (${links.join(', ')})` : ''
 }
 
+function carriedNote(scored) {
+  const carried = scored.filter((s) => s.carried).map((s) => s.scenario)
+  if (carried.length === 0) return []
+  return [`This run rescored ${scored.filter((s) => !s.carried).map((s) => s.scenario).join(', ')}. ${carried.join(', ')} kept the scores an earlier run of this release gave them, with that run's links.`, '']
+}
+
 /** The page for one release. */
 export function renderPage({ release, scored, date, trigger, concurrency, previous }) {
   const sum = summarize(scored)
@@ -63,6 +69,7 @@ export function renderPage({ release, scored, date, trigger, concurrency, previo
     '',
     `Every scenario run through the full pull request pipeline pinned to [qare ${release}](${QARE}/releases/tag/${release}), on ${date}${bases.length > 0 ? `, with main at ${bases.join(', ')}` : ''}. ${trigger ? `Started ${trigger}. ` : ''}At most ${concurrency} QARE run${concurrency === 1 ? '' : 's'} went at once. Written by the scorer, \`scripts/score\` ([results/README.md](README.md)).`,
     '',
+    ...carriedNote(scored),
     `Expectations are what a correct QARE does ([scenarios/README.md](../scenarios/README.md)). A wrong answer blocks no qare release yet: it is reported here, and a release gate on a false proven comes later ([qare#483](${QARE}/issues/483)).`,
     '',
     '## Score',
@@ -117,8 +124,8 @@ export function renderPage({ release, scored, date, trigger, concurrency, previo
   lines.push('')
 
   lines.push('## Cost', '', '| Scenario | Wall time | Plan tokens (input / output) | Judge tokens (input / output) | Total tokens |', '| --- | --- | --- | --- | --- |')
-  for (const s of scored) lines.push(`| ${s.scenario} | ${duration(s.wallMs)} | ${usage(s.usage?.plan)} | ${usage(s.usage?.judge)} | ${number(tokens(s.usage?.plan) + tokens(s.usage?.judge))} |`)
-  lines.push('', 'Wall time is the QARE workflow run, from its start to its end.', '')
+  for (const s of scored) lines.push(`| ${s.scenario} | ${duration(s.wallMs)}${s.run?.attempt > 1 ? ` (attempt ${s.run.attempt})` : ''} | ${usage(s.usage?.plan)} | ${usage(s.usage?.judge)} | ${number(tokens(s.usage?.plan) + tokens(s.usage?.judge))} |`)
+  lines.push('', 'Wall time is the QARE workflow run, from its start to its end. A run that ended with no verdict is run once more, and its last attempt is the one timed and scored.', '')
 
   const errors = scored.filter((s) => s.error)
   if (errors.length > 0) {
@@ -131,7 +138,8 @@ export function renderPage({ release, scored, date, trigger, concurrency, previo
 
 /** The release's scores as data, for the next release to compare against. */
 export function renderData({ release, scored, date }) {
-  return `${JSON.stringify({ release, date, summary: summarize(scored), scenarios: scored }, null, 2)}\n`
+  const scenarios = scored.map(({ carried, ...s }) => s)
+  return `${JSON.stringify({ release, date, summary: summarize(scored), scenarios }, null, 2)}\n`
 }
 
 /** The release's row in the running table. */

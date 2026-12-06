@@ -74,6 +74,23 @@ export async function waitForRun(sha, branch, { repo, tokens, appearMs, complete
   }
 }
 
+/** Whether a completed run left its judged result. */
+async function judged(run, { repo, tokens }) {
+  const artifacts = (await api(`repos/${repo}/actions/runs/${run.id}/artifacts?per_page=100`, { token: tokens.read }))?.artifacts ?? []
+  return artifacts.some((a) => a.name === 'judge-artifacts' && !a.expired)
+}
+
+/** The run's next attempt, once it has completed. */
+async function waitForAttempt(run, { repo, tokens, completeMs, pollMs }) {
+  const started = Date.now()
+  for (;;) {
+    await sleep(pollMs)
+    const now = await api(`repos/${repo}/actions/runs/${run.id}`, { token: tokens.read })
+    if (now.run_attempt > run.run_attempt && now.status === 'completed') return now
+    if (Date.now() - started > completeMs) throw new Error(`attempt ${run.run_attempt + 1} of ${run.html_url} did not complete within ${Math.round(completeMs / 60000)} min`)
+  }
+}
+
 function readJson(file) {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
 }
@@ -163,7 +180,15 @@ export async function runScenario(scenario, options) {
     log(`${scenario.branch} at ${sha.slice(0, 12)}, QARE pinned to ${release}`)
     record.pullRequest = await ensurePullRequest(scenario, record.issue, { repo, tokens })
     log(`pull request ${record.pullRequest.url}${record.pullRequest.refreshed ? ' (refreshed)' : ''}`)
-    const run = await waitForRun(sha, scenario.branch, { repo, tokens, log, ...timing })
+    let run = await waitForRun(sha, scenario.branch, { repo, tokens, log, ...timing })
+    // A run that ended with no verdict at all (a registry that refused a
+    // pull, a runner lost) says nothing about qare's answers: its failed jobs
+    // are run once more before the scenario is scored undecided.
+    if (run.conclusion !== 'success' && !(await judged(run, { repo, tokens }))) {
+      log(`QARE run ${run.conclusion} with no verdict; re-running its failed jobs once`)
+      await api(`repos/${repo}/actions/runs/${run.id}/rerun-failed-jobs`, { method: 'POST', token: tokens.read })
+      run = await waitForAttempt(run, { repo, tokens, ...timing })
+    }
     record.run = { id: run.id, url: run.html_url, conclusion: run.conclusion, attempt: run.run_attempt, startedAt: run.run_started_at, completedAt: run.updated_at }
     log(`QARE run ${run.conclusion}`)
     await collect(run, scenario, record, { repo, tokens })

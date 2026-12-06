@@ -117,7 +117,8 @@ jobs:
     # A QARE run takes minutes; the scorer gives one two hours to finish.
     timeout-minutes: 150
     permissions:
-      actions: read
+      # actions: write re-runs, once, a QARE run that ended with no verdict.
+      actions: write
       contents: read
       issues: read
       pull-requests: read
@@ -195,6 +196,7 @@ jobs:
         env:
           RELEASE: ${{ needs.prepare.outputs.release }}
           CONCURRENCY: ${{ needs.prepare.outputs.concurrency }}
+          # The scenarios this run ran; the rest keep an earlier run's scores.
           SCENARIOS: ${{ join(fromJSON(needs.prepare.outputs.scenarios), ' ') }}
           TRIGGER: ${{ github.event_name == 'schedule' && 'by the hourly check for an unscored release' || 'by hand, from the Score workflow' }}
         run: |
