@@ -5,12 +5,16 @@
 // as an app that will not start.
 import { createServer } from 'node:http'
 import { createApp } from './app.js'
+import { startHeartbeat } from './heartbeat.js'
 import { createServices } from './services.js'
 
 const { config, db, storage } = createServices()
 
 const server = createServer(createApp({ db, storage, mailCatcherUrl: config.mailCatcherUrl }))
-server.listen(config.port, () => console.log(`taskboard: listening on ${config.port}`))
+server.listen(config.port, () => {
+  console.log(`taskboard: listening on ${config.port}`)
+  startHeartbeat({ url: config.heartbeatUrl })
+})
 
 storage.ensureBucket().then(
   () => console.log(`taskboard: storage bucket ${storage.bucket} is ready`),
