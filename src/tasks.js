@@ -2,6 +2,13 @@
 // so one user never sees another's tasks.
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** A date written YYYY-MM-DD that names a day the calendar has: not 2026-02-30. */
+function isRealDay(value) {
+  if (!DATE.test(value)) return false
+  const day = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value
+}
 export const STATUSES = ['open', 'done']
 
 export class ValidationError extends Error {}
@@ -16,7 +23,7 @@ function clean(fields, { partial }) {
   }
   if (fields.notes !== undefined) out.notes = String(fields.notes)
   if (fields.due_on !== undefined && fields.due_on !== null && fields.due_on !== '') {
-    if (!DATE.test(String(fields.due_on))) throw new ValidationError('due_on must be a date written YYYY-MM-DD')
+    if (!isRealDay(String(fields.due_on))) throw new ValidationError('due_on must be a date written YYYY-MM-DD')
     out.due_on = String(fields.due_on)
   } else if (fields.due_on === null || fields.due_on === '') {
     out.due_on = null
