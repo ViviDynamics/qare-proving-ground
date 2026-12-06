@@ -70,7 +70,7 @@ every page, label, seeded record and API answer.
 | `ci.yml` | pushes to main, pull requests | The test suite, the scenarios validated and their patches applied, and the QA stack booted, seeded and smoke-tested outside qare |
 | `disclosure-guard.yml` | every push and pull request | Blocks infrastructure detail and private terms from this public repository |
 | `field-scenario.yml` | field scenario pull requests and their reviews | Sets the commit status "owner approval": pending until a repository admin approves the head |
-| `score.yml` | daily at 06:23 UTC, when qare's newest release has no score yet; manual runs naming a release | Runs every scenario on the release, at most two at once, and lands its score in [results/](results/) |
+| `score.yml` | daily at 06:23 UTC, when qare's newest release has no score yet; manual runs naming a release | Runs every scenario on the release three times, at most two QARE runs at once, scores each criterion by the majority of its runs, and lands the score in [results/](results/) |
 
 ## Scenarios
 
@@ -85,7 +85,8 @@ the scenarios; [results/](results/) records how runs scored against them.
 
 Every qare release is scored against the scenarios by `score.yml`:
 [results/](results/README.md) holds a page per release, each criterion's
-expected and actual outcome with false proven first, and the running table.
+expected and actual outcome with false proven first, how many of a
+scenario's three runs got each criterion right, and the running table.
 A wrong answer blocks no qare release yet; it is reported there.
 
 ## Field scenarios

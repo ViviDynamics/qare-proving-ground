@@ -1,5 +1,5 @@
-// Score one scenario run against its expectations, and sum a release's
-// scores. Pure: run.js gathers what a run left (its judged result, its plan,
+// Score one scenario run against its expectations, combine a scenario's
+// repeated runs by their majority, and sum a release's scores. Pure: run.js gathers what a run left (its judged result, its plan,
 // its comment's hosts, the issues it filed) into a record, and this decides,
 // per criterion, whether QARE got the answer right, wrong, or left nothing to
 // decide on. results/README.md describes the scoring.
@@ -143,16 +143,141 @@ export function missingRecord(scenario, release, error) {
   return { scenario: scenario.name, release, result: null, plan: null, error }
 }
 
+/**
+ * The majority score of a scenario's runs: right when more than half of them
+ * were right, undecided when more than half left no answer, and wrong
+ * otherwise, so a criterion counts right only when most runs got it right.
+ * One run is its own majority.
+ */
+export function majority({ right, undecided, total }) {
+  if (2 * right > total) return 'right'
+  if (2 * undecided > total) return 'undecided'
+  return 'wrong'
+}
+
+function tally(scores) {
+  return {
+    total: scores.length,
+    right: scores.filter((s) => s === 'right').length,
+    wrong: scores.filter((s) => s === 'wrong').length,
+    undecided: scores.filter((s) => s === 'undecided').length,
+  }
+}
+
+function addUsage(usages) {
+  const known = usages.filter(Boolean)
+  if (known.length === 0) return null
+  return { inputTokens: known.reduce((n, u) => n + (u.inputTokens ?? 0), 0), outputTokens: known.reduce((n, u) => n + (u.outputTokens ?? 0), 0) }
+}
+
+/** One run's answer for a criterion, as a combined criterion keeps it. */
+function answerOf(c) {
+  return {
+    score: c.score,
+    falseProven: Boolean(c.falseProven),
+    outcome: c.actual?.outcome ?? null,
+    reason: c.actual?.reason ?? '',
+    regression: c.actual?.regression ?? null,
+    base: c.actual?.base ?? null,
+    note: c.note ?? '',
+  }
+}
+
+/**
+ * Combine a scenario's runs (each scored by scoreScenario) into one score:
+ * each criterion and the verdict score by the majority of the runs, with a
+ * tally of how many runs were right. A false proven is never outvoted: the
+ * criterion carries the count of runs that gave one, and falseProven is true
+ * when any run did. Scores written before repeats existed (one run, no
+ * `runs`) combine as a single run, so old results/<release>.json files read
+ * the same way as new ones.
+ */
+export function combineRuns(runs) {
+  if (runs.length === 0) throw new Error('combineRuns needs at least one run')
+  const [first] = runs
+  const criteria = first.criteria.map((c, i) => {
+    const each = runs.map((r) => r.criteria[i])
+    const t = { ...tally(each.map((x) => x.score)), falseProven: each.filter((x) => x.falseProven).length }
+    const score = majority(t)
+    // The answer shown for the criterion is one that agrees with its score.
+    const shown = each.find((x) => x.score === score && x.actual) ?? each.find((x) => x.actual) ?? each[0]
+    return {
+      number: c.number,
+      id: c.id,
+      text: c.text,
+      expect: c.expect,
+      actual: shown.actual ?? null,
+      score,
+      falseProven: t.falseProven > 0,
+      tally: t,
+      answers: each.map(answerOf),
+      note: shown.note ?? '',
+    }
+  })
+  const verdictScores = runs.map((r) => r.verdict.score)
+  const verdictTally = first.verdict.expected === null ? null : tally(verdictScores)
+  const verdictScore = verdictTally ? majority(verdictTally) : null
+  const verdict = {
+    expected: first.verdict.expected,
+    actual: (runs.find((r) => r.verdict.score === verdictScore) ?? first).verdict.actual,
+    score: verdictScore,
+    tally: verdictTally,
+    answers: runs.map((r) => r.verdict.actual),
+  }
+  const reports = first.reports.map((report, i) => {
+    const each = runs.map((r) => r.reports[i])
+    const seen = each.filter((x) => x.seen === true).length
+    const decided = each.filter((x) => x.seen !== null).length
+    const shown = each.find((x) => x.seen === true) ?? each[0]
+    return { ...shown, seen: decided === 0 ? null : 2 * seen > runs.length, tally: { total: runs.length, seen } }
+  })
+  const walls = runs.map((r) => r.wallMs).filter((ms) => ms !== null && ms !== undefined)
+  const errors = runs.map((r, i) => (r.error ? (runs.length === 1 ? r.error : `run ${i + 1}: ${r.error}`) : null)).filter(Boolean)
+  return {
+    scenario: first.scenario,
+    release: first.release,
+    base: runs.find((r) => r.base)?.base ?? null,
+    branch: runs.findLast((r) => r.branch)?.branch ?? null,
+    issue: runs.find((r) => r.issue)?.issue ?? null,
+    pullRequest: runs.find((r) => r.pullRequest)?.pullRequest ?? null,
+    run: first.run ?? null,
+    runs: runs.map((r, i) => ({ repeat: i + 1, pullRequest: r.pullRequest ?? null, run: r.run ?? null, wallMs: r.wallMs ?? null, usage: r.usage ?? { plan: null, judge: null }, verdict: r.verdict.actual, error: r.error ?? null })),
+    criteria,
+    verdict,
+    reports,
+    wallMs: walls.length === 0 ? null : walls.reduce((n, ms) => n + ms, 0),
+    usage: { plan: addUsage(runs.map((r) => r.usage?.plan)), judge: addUsage(runs.map((r) => r.usage?.judge)) },
+    error: errors.length === 0 ? null : errors.join('; '),
+  }
+}
+
+/** Score a scenario's N runs, one record each, by their majority. */
+export function scoreRuns(scenario, records) {
+  return combineRuns(records.map((record) => scoreScenario(scenario, record)))
+}
+
+/** A scored scenario in the combined shape, whether it was written with repeats or before them. */
+export function combined(s) {
+  if (Array.isArray(s.runs)) return s
+  const { carried, ...one } = s
+  return carried ? { ...combineRuns([one]), carried } : combineRuns([one])
+}
+
 /** Sum a release's scored scenarios. */
-export function summarize(scored) {
+export function summarize(scoredIn) {
+  const scored = scoredIn.map(combined)
   const criteria = scored.flatMap((s) => s.criteria.map((c) => ({ ...c, scenario: s.scenario })))
   const count = (score) => criteria.filter((c) => c.score === score).length
   const verdicts = scored.map((s) => s.verdict).filter((v) => v.expected !== null)
   const reports = scored.flatMap((s) => s.reports)
   const expectedRegressions = criteria.filter((c) => c.expect.reason === 'regression')
+  const most = (c, test) => 2 * c.answers.filter(test).length > c.answers.length
+  const repeats = [...new Set(scored.map((s) => s.runs.length))].sort((a, b) => a - b)
   return {
     criteria: { total: criteria.length, right: count('right'), wrong: count('wrong'), undecided: count('undecided') },
-    falseProven: criteria.filter((c) => c.falseProven).map((c) => ({ scenario: c.scenario, number: c.number })),
+    // Every criterion that came out proven wrongly in any run, with how many runs.
+    falseProven: criteria.filter((c) => c.tally.falseProven > 0).map((c) => ({ scenario: c.scenario, number: c.number, runs: c.tally.falseProven, of: c.tally.total })),
+    falseProvenRuns: criteria.reduce((n, c) => n + c.tally.falseProven, 0),
     verdicts: {
       total: verdicts.length,
       right: verdicts.filter((v) => v.score === 'right').length,
@@ -160,8 +285,12 @@ export function summarize(scored) {
       undecided: verdicts.filter((v) => v.score === 'undecided').length,
     },
     reports: { total: reports.length, seen: reports.filter((r) => r.seen === true).length },
-    provenOrFailed: criteria.filter((c) => c.actual && (c.actual.outcome === 'proven' || c.actual.outcome === 'failed')).length,
-    regressions: { expected: expectedRegressions.length, caught: expectedRegressions.filter((c) => c.actual?.regression === true).length },
+    provenOrFailed: criteria.filter((c) => most(c, (a) => a.outcome === 'proven' || a.outcome === 'failed')).length,
+    regressions: { expected: expectedRegressions.length, caught: expectedRegressions.filter((c) => most(c, (a) => a.regression === true)).length },
+    // Run by run: every answer each run gave, and the criteria whose runs disagreed.
+    repeats,
+    answers: { total: criteria.reduce((n, c) => n + c.tally.total, 0), right: criteria.reduce((n, c) => n + c.tally.right, 0) },
+    split: criteria.filter((c) => new Set(c.answers.map((a) => a.score)).size > 1).map((c) => ({ scenario: c.scenario, number: c.number, right: c.tally.right, of: c.tally.total })),
     wallMs: scored.reduce((n, s) => n + (s.wallMs ?? 0), 0),
     tokens: scored.reduce((n, s) => n + tokens(s.usage?.plan) + tokens(s.usage?.judge), 0),
   }
@@ -179,13 +308,13 @@ export function tokens(usage) {
 export function changesSince(previous, scored) {
   if (!previous?.scenarios) return null
   const before = new Map()
-  for (const s of previous.scenarios) for (const c of s.criteria) before.set(`${s.scenario}\n${c.id}`, c)
+  for (const s of previous.scenarios.map(combined)) for (const c of s.criteria) before.set(`${s.scenario}\n${c.id}`, c)
   const changes = []
-  for (const s of scored)
+  for (const s of scored.map(combined))
     for (const c of s.criteria) {
       const was = before.get(`${s.scenario}\n${c.id}`)
       if (was && (was.score !== c.score || was.actual?.outcome !== c.actual?.outcome))
-        changes.push({ scenario: s.scenario, number: c.number, from: { score: was.score, outcome: was.actual?.outcome ?? null }, to: { score: c.score, outcome: c.actual?.outcome ?? null } })
+        changes.push({ scenario: s.scenario, number: c.number, from: { score: was.score, outcome: was.actual?.outcome ?? null, right: was.tally.right, of: was.tally.total }, to: { score: c.score, outcome: c.actual?.outcome ?? null, right: c.tally.right, of: c.tally.total } })
     }
   return { release: previous.release, changes }
 }

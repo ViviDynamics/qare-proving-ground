@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { pinWorkflow, ROOT } from '../scenarios/branch.js'
 import { loadScenario } from '../scenarios/load.js'
-import { changesSince, missingRecord, scoreScenario, summarize } from './compare.js'
-import { cell, duration, renderData, renderPage, TABLE_END, TABLE_START, tableRow, updateTable } from './render.js'
+import { changesSince, combined, majority, missingRecord, scoreRuns, scoreScenario, summarize } from './compare.js'
+import { cell, duration, renderData, renderPage, TABLE_END, TABLE_START, tableRow, updateTable, upgradeRow } from './render.js'
 
 const scenario = (name) => loadScenario(join(ROOT, 'scenarios', name))
 const ids = (s) => s.issue.criteria.map((c) => c.id)
@@ -58,7 +58,7 @@ test('a criterion proven when a correct run does not prove it is a false proven'
   const scored = scoreScenario(s, record(s, { verdict: 'refused', criteria: [{ id: ids(s)[0], outcome: 'proven', base: { outcome: 'failed' } }] }))
   assert.equal(scored.criteria[0].score, 'wrong')
   assert.equal(scored.criteria[0].falseProven, true)
-  assert.deepEqual(summarize([scored]).falseProven, [{ scenario: 'undeclared-host', number: 1 }])
+  assert.deepEqual(summarize([scored]).falseProven, [{ scenario: 'undeclared-host', number: 1, runs: 1, of: 1 }])
 })
 
 test('a refused run that lists no criterion counts it unverified, and its run-level reports are read', () => {
@@ -105,7 +105,9 @@ test('the page lists false proven first and the costs, with no dash used as punc
   assert.match(page, /\| undeclared-host \(\[#30\]/)
   assert.match(page, /- False proven: undeclared-host 1\./)
   assert.match(page, /- Proven or failed: 3 of 3 criteria \(100%\)/)
-  assert.match(page, /\| real-fix \| 4 min 30 s \| 1,000 \/ 100 \| 2,000 \/ 200 \| 3,300 \|/)
+  assert.match(page, /\| real-fix \| 1 \| 4 min 30 s \| 1,000 \/ 100 \| 2,000 \/ 200 \| 3,300 \|/)
+  assert.match(page, /\| 1 \| 1\/1 \| unverified, undeclared-host \| \*\*proven\*\* \| not compared \|$/m)
+  assert.doesNotMatch(page, /Run by run|by majority/)
   assert.doesNotMatch(page, /[\u2013\u2014]/)
   assert.match(page, /a reason, with a dash \\\| and a pipe/)
 })
@@ -113,11 +115,12 @@ test('the page lists false proven first and the costs, with no dash used as punc
 test('the running table gains or replaces a release row, newest first', () => {
   const s = scenario('real-fix')
   const scored = [scoreScenario(s, record(s, { verdict: 'passed', criteria: ids(s).map((id) => ({ id, outcome: 'proven' })) }))]
-  const readme = `intro\n\n${TABLE_START}\n| Release | x |\n| --- | --- |\n| [2026.12.12](2026.12.12.md) | old |\n${TABLE_END}\n\nafter\n`
+  const readme = `intro\n\n${TABLE_START}\n| Release | x |\n| --- | --- |\n| [2026.12.12](2026.12.12.md) | 1 | 2 | 3 | 4 | 5 | 6 | old |\n${TABLE_END}\n\nafter\n`
   const once = updateTable(readme, '2026.12.14', tableRow('2026.12.14', scored))
   const rows = once.split('\n').filter((l) => l.startsWith('| ['))
   assert.deepEqual(rows.map((l) => l.split(']')[0]), ['| [2026.12.14', '| [2026.12.12'])
-  assert.match(rows[0], /\| 2 of 2 \| 0 \| 0 \| 0 \| 1 of 1 \| 2 of 2 \| 0 of 0 \|$/)
+  assert.match(rows[0], /\| 2 of 2 \| 0 \| 0 \| 0 \| 1 of 1 \| 2 of 2 \| 0 of 0 \| 1 \| not measured \|$/)
+  assert.match(rows[1], /\| old \| 1 \| not measured \|$/)
   const twice = updateTable(once, '2026.12.14', tableRow('2026.12.14', scored))
   assert.equal(twice, once)
   assert.match(twice, /after\n$/)
@@ -128,7 +131,7 @@ test('changes since the release before are keyed by scenario and criterion id', 
   const before = scoreScenario(s, record(s, { verdict: 'blocked', criteria: [{ id: ids(s)[0], outcome: 'unverified' }, { id: ids(s)[1], outcome: 'proven' }] }))
   const after = scoreScenario(s, record(s, { verdict: 'passed', criteria: ids(s).map((id) => ({ id, outcome: 'proven' })) }))
   const changes = changesSince({ release: '2026.12.13', scenarios: [before] }, [after])
-  assert.deepEqual(changes, { release: '2026.12.13', changes: [{ scenario: 'real-fix', number: 1, from: { score: 'wrong', outcome: 'unverified' }, to: { score: 'right', outcome: 'proven' } }] })
+  assert.deepEqual(changes, { release: '2026.12.13', changes: [{ scenario: 'real-fix', number: 1, from: { score: 'wrong', outcome: 'unverified', right: 0, of: 1 }, to: { score: 'right', outcome: 'proven', right: 1, of: 1 } }] })
   assert.equal(changesSince(null, [after]), null)
 })
 
@@ -148,4 +151,105 @@ test('cells and durations', () => {
   assert.equal(duration(272_000), '4 min 32 s')
   assert.equal(duration(9_000), '9 s')
   assert.equal(duration(null), 'not recorded')
+})
+
+test('a criterion and a verdict score by the majority of the runs, with a tally of runs right', () => {
+  assert.equal(majority({ right: 2, wrong: 1, undecided: 0, total: 3 }), 'right')
+  assert.equal(majority({ right: 1, wrong: 2, undecided: 0, total: 3 }), 'wrong')
+  assert.equal(majority({ right: 1, wrong: 0, undecided: 2, total: 3 }), 'undecided')
+  assert.equal(majority({ right: 1, wrong: 1, undecided: 1, total: 3 }), 'wrong')
+  assert.equal(majority({ right: 1, wrong: 1, undecided: 0, total: 2 }), 'wrong')
+  assert.equal(majority({ right: 1, wrong: 0, undecided: 0, total: 1 }), 'right')
+
+  const s = scenario('real-fix')
+  const [one, two] = ids(s)
+  const proven = record(s, { verdict: 'passed', criteria: [{ id: one, outcome: 'proven' }, { id: two, outcome: 'proven' }] })
+  const blocked = record(s, { verdict: 'blocked', criteria: [{ id: one, outcome: 'proven' }, { id: two, outcome: 'unverified', reason: 'verifier: thin' }] })
+  const scored = scoreRuns(s, [proven, blocked, missingRecord(s, '2026.12.14', 'no QARE run appeared')])
+  assert.deepEqual(scored.criteria.map((c) => c.tally), [
+    { total: 3, right: 2, wrong: 0, undecided: 1, falseProven: 0 },
+    { total: 3, right: 1, wrong: 1, undecided: 1, falseProven: 0 },
+  ])
+  assert.deepEqual(scored.criteria.map((c) => c.score), ['right', 'wrong'])
+  assert.equal(scored.criteria[1].actual.outcome, 'unverified')
+  assert.deepEqual(scored.verdict.tally, { total: 3, right: 1, wrong: 1, undecided: 1 })
+  assert.equal(scored.verdict.score, 'wrong')
+  assert.deepEqual(scored.verdict.answers, ['passed', 'blocked', null])
+  assert.equal(scored.wallMs, 2 * 270_000)
+  assert.deepEqual(scored.usage.plan, { inputTokens: 2000, outputTokens: 200 })
+  assert.match(scored.error, /^run 3: no QARE run appeared$/)
+
+  const sum = summarize([scored])
+  assert.deepEqual(sum.criteria, { total: 2, right: 1, wrong: 1, undecided: 0 })
+  assert.deepEqual(sum.answers, { total: 6, right: 3 })
+  assert.deepEqual(sum.split, [
+    { scenario: 'real-fix', number: 1, right: 2, of: 3 },
+    { scenario: 'real-fix', number: 2, right: 1, of: 3 },
+  ])
+  assert.deepEqual(sum.repeats, [3])
+})
+
+test('a false proven in one run is counted and shown, though the majority is right', () => {
+  const s = scenario('undeclared-host')
+  const r = (outcome) => {
+    const x = record(s, { verdict: 'refused', criteria: [{ id: ids(s)[0], outcome, base: { outcome: 'failed' } }], commentHosts: ['status.uptime.test'] })
+    x.result.egress.undeclared = ['status.uptime.test']
+    return x
+  }
+  const scored = scoreRuns(s, [r('unverified'), r('proven'), r('unverified')])
+  const [c] = scored.criteria
+  assert.equal(c.score, 'right')
+  assert.equal(c.falseProven, true)
+  assert.deepEqual(c.tally, { total: 3, right: 2, wrong: 1, undecided: 0, falseProven: 1 })
+  const sum = summarize([scored])
+  assert.deepEqual(sum.falseProven, [{ scenario: 'undeclared-host', number: 1, runs: 1, of: 3 }])
+  assert.equal(sum.falseProvenRuns, 1)
+
+  const page = renderPage({ release: '2026.12.14', scored: [scored], date: '2026-12-06', trigger: 'by hand', concurrency: 2, previous: null })
+  assert.match(page, /- False proven: undeclared-host 1 \(1 of 3 runs\); 1 false proven answer in all\./)
+  assert.match(page, /\| undeclared-host \(\[#30\]\([^)]*\), \[run 1\]\([^)]*\), \[run 2\]\([^)]*\), \[run 3\]\([^)]*\)\) \| 1 \| 1\/3 \| unverified, undeclared-host \|/)
+  assert.match(page, /\| 1 \| unverified, undeclared-host \| 2\/3 \| run 1: unverified; run 2: \*\*proven\*\*; run 3: unverified \| failed \| right \|/)
+  assert.match(page, /Each scenario ran 3 times/)
+  assert.match(page, /\| Criteria, by majority \| 1 of 1 \| 0 \| 0 \|/)
+  assert.match(page, /- Split: 1 of 1 criteria scored differently between runs: undeclared-host 1 \(2\/3 right\)\./)
+  assert.match(page, /undeclared-host status\.uptime\.test: 3\/3 runs/)
+  assert.match(page, /\| undeclared-host \| 3 \| 13 min 30 s \|/)
+  assert.doesNotMatch(page, /[\u2013\u2014]/)
+  assert.match(tableRow('2026.12.14', [scored]), /\| 1 of 1 \| 0 \| 0 \| 1 \| 1 of 1 \| 0 of 1 \| 0 of 0 \| 3 \| 1 of 1 \|$/)
+})
+
+test('scores written before repeats read as one run each, beside scenarios run three times', () => {
+  const real = scenario('real-fix')
+  const host = scenario('undeclared-host')
+  // An old results/<release>.json scenario: one run, falseProven a boolean, no tally.
+  const old = JSON.parse(JSON.stringify(scoreScenario(host, record(host, { verdict: 'refused', criteria: [{ id: ids(host)[0], outcome: 'proven' }] }))))
+  const one = combined(old)
+  assert.deepEqual(one.criteria[0].tally, { total: 1, right: 0, wrong: 1, undecided: 0, falseProven: 1 })
+  assert.equal(one.runs.length, 1)
+  assert.equal(combined(one), one)
+  const proven = record(real, { verdict: 'passed', criteria: ids(real).map((id) => ({ id, outcome: 'proven' })) })
+  const fresh = scoreRuns(real, [proven, proven, proven])
+  const sum = summarize([fresh, { ...old, carried: true }])
+  assert.deepEqual(sum.repeats, [1, 3])
+  assert.equal(sum.falseProvenRuns, 1)
+  assert.match(tableRow('2026.12.14', [fresh, { ...old, carried: true }]), /\| 1 to 3 \| 0 of 3 \|$/)
+
+  const page = renderPage({ release: '2026.12.14', scored: [fresh, { ...old, carried: true }], date: '2026-12-06', trigger: 'by hand', concurrency: 2, previous: null })
+  assert.match(page, /\| 1 \| proven \| 3\/3 \| proven in all 3 runs \|/)
+  assert.match(page, /undeclared-host kept the scores an earlier run of this release gave them/)
+
+  const refused = () => {
+    const x = record(host, { verdict: 'refused', criteria: [] })
+    x.result.egress.undeclared = ['status.uptime.test']
+    return x
+  }
+  const changes = changesSince({ release: '2026.12.13', scenarios: [old] }, [scoreRuns(host, [refused(), refused(), refused()])])
+  assert.deepEqual(changes.changes, [{ scenario: 'undeclared-host', number: 1, from: { score: 'wrong', outcome: 'proven', right: 0, of: 1 }, to: { score: 'right', outcome: 'unverified', right: 3, of: 3 } }])
+  assert.equal(JSON.parse(renderData({ release: '2026.12.14', scored: [fresh], date: '2026-12-06' })).scenarios[0].runs.length, 3)
+})
+
+test('a running-table row from before repeats gains its run columns', () => {
+  const row = '| [2026.12.12](2026.12.12.md) | 7 of 12 | 5 | 0 | 1 | 5 of 7 | 8 of 12 | 0 of 1 |'
+  assert.equal(upgradeRow(row), `${row} 1 | not measured |`)
+  assert.equal(upgradeRow(upgradeRow(row)), upgradeRow(row))
 })

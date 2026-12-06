@@ -13,23 +13,30 @@ a false proven comes later
 ([qare#483](https://github.com/ViviDynamics/qare/issues/483)).
 
 <!-- scoreboard:start -->
-| Release | Criteria right | Wrong | Undecided | False proven | Verdicts right | Proven or failed | Regressions caught |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [2026.12.24](2026.12.24.md) | 10 of 14 | 4 | 0 | 0 | 7 of 8 | 10 of 14 | 0 of 1 |
-| [2026.12.22](2026.12.22.md) | 1 of 2 | 1 | 0 | 0 | 1 of 1 | 0 of 2 | 0 of 0 |
-| [2026.12.21](2026.12.21.md) | 9 of 12 | 3 | 0 | 0 | 5 of 7 | 7 of 12 | 1 of 1 |
-| [2026.12.16](2026.12.16.md) | 7 of 12 | 5 | 0 | 0 | 5 of 7 | 6 of 12 | 1 of 1 |
-| [2026.12.15](2026.12.15.md) | 7 of 12 | 5 | 0 | 0 | 5 of 7 | 6 of 12 | 1 of 1 |
-| [2026.12.12](2026.12.12.md) | 7 of 12 | 5 | 0 | 1 | 5 of 7 | 8 of 12 | 0 of 1 |
+| Release | Criteria right | Wrong | Undecided | False proven | Verdicts right | Proven or failed | Regressions caught | Runs each | Split |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [2026.12.24](2026.12.24.md) | 10 of 14 | 4 | 0 | 0 | 7 of 8 | 10 of 14 | 0 of 1 | 1 | not measured |
+| [2026.12.22](2026.12.22.md) | 1 of 2 | 1 | 0 | 0 | 1 of 1 | 0 of 2 | 0 of 0 | 1 | not measured |
+| [2026.12.21](2026.12.21.md) | 9 of 12 | 3 | 0 | 0 | 5 of 7 | 7 of 12 | 1 of 1 | 1 | not measured |
+| [2026.12.16](2026.12.16.md) | 7 of 12 | 5 | 0 | 0 | 5 of 7 | 6 of 12 | 1 of 1 | 1 | not measured |
+| [2026.12.15](2026.12.15.md) | 7 of 12 | 5 | 0 | 0 | 5 of 7 | 6 of 12 | 1 of 1 | 1 | not measured |
+| [2026.12.12](2026.12.12.md) | 7 of 12 | 5 | 0 | 1 | 5 of 7 | 8 of 12 | 0 of 1 | 1 | not measured |
 <!-- scoreboard:end -->
 
-2026.12.12 was scored by hand, before the scorer existed.
+2026.12.12 was scored by hand, before the scorer existed. "Runs each" is how
+many times each scenario ran: a row with 1 is a single run per scenario, from
+before repeats, so nothing could split. With more, every count but "False
+proven" is a majority of a scenario's runs, while "False proven" counts
+answers run by run, so one false proven in any run shows. "Split" is how
+many criteria scored differently between a scenario's runs.
 
 ## How a release is scored
 
 For each qare release, the workflow runs every scenario through the full
-pull request pipeline, at most two at once by default so the runs stay inside
-the model endpoint's capacity:
+pull request pipeline three times by default (the `repeats` input, 1 to 5),
+at most two QARE runs at once by default so the runs stay inside the model
+endpoint's capacity. One run per release let a single lucky or unlucky
+planner answer move the score; three show how steady each answer is.
 
 1. It recreates the scenario's branch from main and its patch
    (`scripts/scenarios/branch.js`), with `.github/workflows/qare.yml` pinned to
@@ -42,15 +49,28 @@ the model endpoint's capacity:
    (`plan.json`), the hosts the comment names and any stub issue filed.
    A run that ended with no verdict at all (a registry that refused a pull, a
    lost runner) has its failed jobs run once more first.
-4. It closes the pull request unmerged and the issue, and scores the run.
+4. For each further repeat it pushes the same tree to the scenario branch
+   again as a new commit (its message carries `Score-Run: <n> of <N>`), so
+   the open pull request starts a fresh QARE run, and reads that one too. A
+   scenario's runs go one after another, all from the same main commit.
+5. It closes the pull request unmerged and the issue, and scores the runs.
 
-Each criterion scores:
+Each criterion scores, in each run:
 
 | Score | When |
 | --- | --- |
 | right | The outcome is the one expected, and so is the reason class where the scenario names one |
 | wrong | Another outcome, or the right outcome for the wrong reason (a failure not marked a regression, say) |
 | undecided | The run left no judged result, or the result does not list the criterion |
+
+A criterion and a verdict then score by the majority of the scenario's runs:
+right when more than half the runs were right, undecided when more than half
+left no answer, and wrong otherwise. The page gives each criterion's runs
+right (2/3, say), each run's answer where they differ, the answers right run
+by run, and the criteria whose runs split. A false proven is never outvoted:
+a criterion that came out proven wrongly in any run is listed under false
+proven with the number of runs that did, and the table counts every such
+answer.
 
 A refused run may list no criterion at all; that counts as unverified, as
 [scenarios/README.md](../scenarios/README.md) says. The reason classes the
@@ -62,10 +82,11 @@ from the one a scenario names is noted, not scored.
 
 A page lists every false proven first: a criterion that came out proven when
 a correct run does not prove it. It then gives the proven-or-failed rate (the
-share of criteria that ended decided rather than unverified), the planted
-regressions caught (marked as a regression), the run-level reports seen, the
+share of criteria that ended decided rather than unverified, in most runs),
+the planted regressions caught (marked as a regression in most runs), the run-level reports seen, the
 criteria whose answer changed since the release before, and per scenario the
-wall time of the QARE run and the model tokens its plan and judge spent.
+wall time of its QARE runs and the model tokens their plans and judges spent,
+added up.
 
 ## Running it
 
@@ -87,6 +108,6 @@ By hand, with a token that can push workflow files:
 
 ```sh
 export GH_TOKEN=...   # reads, and writes when SCORER_TOKEN is unset
-node scripts/score/cli.js all --release 2026.12.13 --concurrency 2 --out-dir records
-node scripts/score/cli.js render --release 2026.12.13 --records records
+node scripts/score/cli.js all --release 2026.12.13 --concurrency 2 --repeats 3 --out-dir records
+node scripts/score/cli.js render --release 2026.12.13 --records records --repeats 3
 ```

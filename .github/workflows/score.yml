@@ -6,6 +6,15 @@ name: Score
 # for and read, and the release's page (results/<release>.md) and its row in
 # the running table land on main through a pull request.
 #
+# Each scenario runs several times (the repeats input, 3 by default and on the
+# daily run), so one lucky or unlucky planner answer does not move the score:
+# each criterion and verdict scores by the majority of its runs, the page says
+# how many runs got each one right, and a false proven in any run is counted.
+# A repeat pushes the same tree to the scenario branch again as a new commit,
+# with the same scorer's token as the first push, so the open pull request
+# starts a fresh QARE run through its own qare.yml. A scenario's runs go one
+# after another in its job; the concurrency input still caps QARE runs at once.
+#
 # Started two ways. Once a day (06:23 UTC), it reads qare's newest public
 # release and scores it when no page exists for it yet and no score of it is
 # waiting to merge, so the newest release is scored within a day, releases cut
@@ -40,6 +49,10 @@ on:
         description: How many QARE runs at once (they share the model endpoint's capacity)
         required: false
         default: '2'
+      repeats:
+        description: How many times each scenario runs (1 to 5); each criterion scores by the majority of its runs
+        required: false
+        default: '3'
       scenarios:
         description: Scenario names separated by spaces; every scenario when empty
         required: false
@@ -68,6 +81,7 @@ jobs:
       release: ${{ steps.prepare.outputs.release }}
       scenarios: ${{ steps.prepare.outputs.scenarios }}
       concurrency: ${{ steps.prepare.outputs.concurrency }}
+      repeats: ${{ steps.prepare.outputs.repeats }}
       skip: ${{ steps.credential.outputs.missing == 'true' && 'true' || steps.prepare.outputs.skip }}
     steps:
       - id: credential
@@ -107,15 +121,18 @@ jobs:
           RELEASE: ${{ github.event.inputs.release || '' }}
           CONCURRENCY: ${{ github.event.inputs.concurrency || vars.SCORE_CONCURRENCY || '2' }}
           SCENARIOS: ${{ github.event.inputs.scenarios || '' }}
-        run: node scripts/score/cli.js prepare --release "$RELEASE" --concurrency "$CONCURRENCY" --scenarios "$SCENARIOS" --event "$EVENT"
+          REPEATS: ${{ github.event.inputs.repeats || '3' }}
+        run: node scripts/score/cli.js prepare --release "$RELEASE" --concurrency "$CONCURRENCY" --repeats "$REPEATS" --scenarios "$SCENARIOS" --event "$EVENT"
 
   run:
     name: run ${{ matrix.scenario }}
     needs: prepare
     if: needs.prepare.outputs.skip == 'false'
     runs-on: ubuntu-latest
-    # A QARE run takes minutes; the scorer gives one two hours to finish.
-    timeout-minutes: 150
+    # A QARE run takes minutes, and a scenario's repeats go one after another.
+    # The scorer gives one run two hours; the job has the most a GitHub-hosted
+    # job may take, and the runs it finished are uploaded even if it is cut short.
+    timeout-minutes: 360
     permissions:
       # actions: write re-runs, once, a QARE run that ended with no verdict.
       actions: write
@@ -124,7 +141,8 @@ jobs:
       pull-requests: read
     strategy:
       fail-fast: false
-      # The cap on QARE runs at once: one scenario per job, at most this many jobs.
+      # The cap on QARE runs at once: one scenario per job, its runs one after
+      # another, and at most this many jobs.
       max-parallel: ${{ fromJSON(needs.prepare.outputs.concurrency) }}
       matrix:
         scenario: ${{ fromJSON(needs.prepare.outputs.scenarios) }}
@@ -154,12 +172,13 @@ jobs:
           SCORER_TOKEN: ${{ steps.app.outputs.token }}
           RELEASE: ${{ needs.prepare.outputs.release }}
           SCENARIO: ${{ matrix.scenario }}
+          REPEATS: ${{ needs.prepare.outputs.repeats }}
         run: |
           set -euo pipefail
           git config user.name "qare-proving-ground scorer"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p records
-          node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --out "records/$SCENARIO.json"
+          node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeats "$REPEATS" --out-dir records
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -196,13 +215,14 @@ jobs:
         env:
           RELEASE: ${{ needs.prepare.outputs.release }}
           CONCURRENCY: ${{ needs.prepare.outputs.concurrency }}
+          REPEATS: ${{ needs.prepare.outputs.repeats }}
           # The scenarios this run ran; the rest keep an earlier run's scores.
           SCENARIOS: ${{ join(fromJSON(needs.prepare.outputs.scenarios), ' ') }}
           TRIGGER: ${{ github.event_name == 'schedule' && 'by the daily check for an unscored release' || 'by hand, from the Score workflow' }}
         run: |
           set -euo pipefail
           mkdir -p records
-          node scripts/score/cli.js render --release "$RELEASE" --records records --concurrency "$CONCURRENCY" --scenarios "$SCENARIOS" --trigger "$TRIGGER"
+          node scripts/score/cli.js render --release "$RELEASE" --records records --concurrency "$CONCURRENCY" --repeats "$REPEATS" --scenarios "$SCENARIOS" --trigger "$TRIGGER"
           cat "results/$RELEASE.md" >> "$GITHUB_STEP_SUMMARY"
       - id: app
         name: Mint the scorer's token for this repository

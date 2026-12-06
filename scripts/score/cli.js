@@ -2,10 +2,14 @@
 // Score a qare release against the scenarios. results/README.md describes
 // the scoring; .github/workflows/score.yml runs it for every release.
 //
-//   node scripts/score/cli.js prepare [--release <tag>] [--scenarios "<name> ..."] [--concurrency <n>] [--event <name>]
-//   node scripts/score/cli.js run <name> --release <tag> --out <file>
-//   node scripts/score/cli.js all --release <tag> [--scenarios "<name> ..."] [--concurrency <n>] --out-dir <dir>
-//   node scripts/score/cli.js render --release <tag> --records <dir> [--trigger <text>] [--concurrency <n>]
+//   node scripts/score/cli.js prepare [--release <tag>] [--scenarios "<name> ..."] [--concurrency <n>] [--repeats <n>] [--event <name>]
+//   node scripts/score/cli.js run <name> --release <tag> [--repeats <n>] --out-dir <dir>
+//   node scripts/score/cli.js all --release <tag> [--scenarios "<name> ..."] [--concurrency <n>] [--repeats <n>] --out-dir <dir>
+//   node scripts/score/cli.js render --release <tag> --records <dir> [--repeats <n>] [--trigger <text>] [--concurrency <n>]
+//
+// Each scenario runs --repeats times (3 unless told otherwise), one run after
+// another, and leaves a record per run: <dir>/<name>.<repeat>.json. render
+// scores each criterion and verdict by the majority of a scenario's runs.
 //   node scripts/score/cli.js publish --release <tag>
 //
 // GH_TOKEN reads (the workflow's own token); SCORER_TOKEN writes what must
@@ -16,7 +20,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { git, RELEASE, ROOT } from '../scenarios/branch.js'
 import { loadScenarios } from '../scenarios/load.js'
-import { changesSince, missingRecord, scoreScenario } from './compare.js'
+import { changesSince, missingRecord, scoreRuns } from './compare.js'
 import { api, sleep, tokens as readTokens } from './github.js'
 import { renderData, renderPage, tableRow, updateTable } from './render.js'
 import { runScenario } from './run.js'
@@ -25,6 +29,8 @@ const REPO = process.env.GITHUB_REPOSITORY || 'ViviDynamics/qare-proving-ground'
 const QARE = 'ViviDynamics/qare'
 const RESULTS = join(ROOT, 'results')
 const DEFAULT_CONCURRENCY = 2
+const DEFAULT_REPEATS = 3
+const MAX_REPEATS = 5
 
 function scenariosOrExit() {
   const { scenarios, errors } = loadScenarios(join(ROOT, 'scenarios'))
@@ -51,6 +57,26 @@ function concurrencyOf(value) {
   const n = value === undefined || value === '' ? DEFAULT_CONCURRENCY : Number(value)
   if (!Number.isInteger(n) || n < 1 || n > 10) throw new Error(`concurrency must be a whole number from 1 to 10 (got "${value}")`)
   return n
+}
+
+function repeatsOf(value) {
+  const n = value === undefined || value === '' ? DEFAULT_REPEATS : Number(value)
+  if (!Number.isInteger(n) || n < 1 || n > MAX_REPEATS) throw new Error(`repeats must be a whole number from 1 to ${MAX_REPEATS} (got "${value}")`)
+  return n
+}
+
+const recordFile = (dir, name, repeat) => join(dir, `${name}.${repeat}.json`)
+
+/** A scenario's records, one per repeat; a run that left no file is a record with an error. */
+function readRecords(dir, scenario, release, repeats) {
+  return Array.from({ length: repeats }, (_, i) => {
+    const file = recordFile(dir, scenario.name, i + 1)
+    // A record written before repeats existed: <name>.json, the one run.
+    const legacy = join(dir, `${scenario.name}.json`)
+    if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'))
+    if (repeats === 1 && existsSync(legacy)) return JSON.parse(readFileSync(legacy, 'utf8'))
+    return missingRecord(scenario, release, `the scorer's job for this scenario left no record of run ${i + 1}`)
+  })
 }
 
 function releaseOf(value) {
@@ -121,6 +147,7 @@ async function main(argv) {
       release: { type: 'string' },
       scenarios: { type: 'string' },
       concurrency: { type: 'string' },
+      repeats: { type: 'string' },
       event: { type: 'string' },
       out: { type: 'string' },
       'out-dir': { type: 'string' },
@@ -134,6 +161,7 @@ async function main(argv) {
   if (command === 'prepare') {
     const scenarios = pick(scenariosOrExit(), values.scenarios)
     const concurrency = concurrencyOf(values.concurrency)
+    const repeats = repeatsOf(values.repeats)
     const release = await resolveRelease(values.release, readTokens().read)
     // The daily check scores a release once: not when its page is on main,
     // nor while its score waits to merge. A manual run scores it again on purpose.
@@ -146,19 +174,21 @@ async function main(argv) {
         if (waiting.length > 0) why = `the score of qare ${release} waits to merge in ${waiting[0].html_url}`
       }
     }
-    output({ release, scenarios: JSON.stringify(scenarios.map((s) => s.name)), concurrency, skip: why !== '' })
+    output({ release, scenarios: JSON.stringify(scenarios.map((s) => s.name)), concurrency, repeats, skip: why !== '' })
     if (why) console.log(`${why}; start the workflow by hand to score it again`)
     return
   }
 
   if (command === 'run') {
     if (names.length !== 1) throw new Error('run takes one scenario name')
-    if (!values.out) throw new Error('run needs --out <file>')
+    const dir = values['out-dir']
+    if (!dir) throw new Error('run needs --out-dir <dir>')
+    mkdirSync(dir, { recursive: true })
     const [scenario] = pick(scenariosOrExit(), names[0])
-    const record = await runScenario(scenario, { release: releaseOf(values.release), repo: REPO, tokens: readTokens(), keepOpen: values['keep-open'], log: logger(scenario.name) })
-    writeFileSync(values.out, `${JSON.stringify(record, null, 2)}\n`)
-    // A failed run is a record with an error, scored as undecided; the job
-    // still succeeds so the score is written.
+    // Each run's record is written as soon as it is gathered. A failed run is
+    // a record with an error, scored as undecided; the job still succeeds so
+    // the score is written.
+    await runScenario(scenario, { release: releaseOf(values.release), repo: REPO, tokens: readTokens(), repeats: repeatsOf(values.repeats), keepOpen: values['keep-open'], log: logger(scenario.name), onRecord: (record) => writeFileSync(recordFile(dir, scenario.name, record.repeat), `${JSON.stringify(record, null, 2)}\n`) })
     return
   }
 
@@ -169,9 +199,10 @@ async function main(argv) {
     const scenarios = pick(scenariosOrExit(), values.scenarios)
     const release = releaseOf(values.release)
     const tokens = readTokens()
+    const repeats = repeatsOf(values.repeats)
+    // At most --concurrency QARE runs at once: a scenario's runs go one after another.
     await pool(scenarios, concurrencyOf(values.concurrency), async (scenario) => {
-      const record = await runScenario(scenario, { release, repo: REPO, tokens, keepOpen: values['keep-open'], log: logger(scenario.name) })
-      writeFileSync(join(dir, `${scenario.name}.json`), `${JSON.stringify(record, null, 2)}\n`)
+      await runScenario(scenario, { release, repo: REPO, tokens, repeats, keepOpen: values['keep-open'], log: logger(scenario.name), onRecord: (record) => writeFileSync(recordFile(dir, scenario.name, record.repeat), `${JSON.stringify(record, null, 2)}\n`) })
     })
     return
   }
@@ -181,6 +212,7 @@ async function main(argv) {
     if (!values.records) throw new Error('render needs --records <dir>')
     const all = scenariosOrExit()
     const ran = new Set(pick(all, values.scenarios).map((s) => s.name))
+    const repeats = repeatsOf(values.repeats)
     // A run of some scenarios rescores those alone: the others keep the
     // scores an earlier run of this release gave them (results/<release>.json).
     const earlier = existsSync(join(RESULTS, `${release}.json`)) ? JSON.parse(readFileSync(join(RESULTS, `${release}.json`), 'utf8')).scenarios ?? [] : []
@@ -189,9 +221,7 @@ async function main(argv) {
         const kept = earlier.find((s) => s.scenario === scenario.name)
         return kept ? [{ ...kept, carried: true }] : []
       }
-      const file = join(values.records, `${scenario.name}.json`)
-      const record = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : missingRecord(scenario, release, "the scorer's job for this scenario left no record")
-      return [scoreScenario(scenario, record)]
+      return [scoreRuns(scenario, readRecords(values.records, scenario, release, repeats))]
     })
     const date = new Date().toISOString().slice(0, 10)
     const previous = changesSince(previousScores(release), scored)
