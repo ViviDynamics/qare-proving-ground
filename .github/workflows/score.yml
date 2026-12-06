@@ -1,0 +1,224 @@
+name: Score
+
+# Scores a qare release against every scenario (results/README.md): each
+# scenario's branch is recreated from main with QARE pinned to the release,
+# its issue and pull request are opened or refreshed, its QARE run is waited
+# for and read, and the release's page (results/<release>.md) and its row in
+# the running table land on main through a pull request.
+#
+# Started two ways. Every hour, it reads qare's newest public release and
+# scores it when no page exists for it yet and no score of it is waiting to
+# merge, so a release is picked up within about an hour of being published,
+# with no credential reaching from qare to here. By hand, it scores the
+# release named (the newest when left empty), again if it was scored before.
+# A wrong answer fails nothing here and blocks no qare release (qare#483 is
+# the gate, later): it is reported on the page.
+#
+# Runs on GitHub-hosted runners only, and only from this repository's main:
+# every trigger here runs main's code, none runs a pull request's, so no fork
+# code ever runs beside the scorer's token. The scenario pull requests it
+# opens run QARE through qare.yml, which is handed the model key and never
+# the scorer's token.
+#
+# Two tokens. The workflow's own reads the runs, their artifacts and the
+# issues. The scorer's writes what must start workflows, which GitHub never
+# does for an event the workflow's own token caused: the scenario branches
+# (whose qare.yml it pins, which needs the workflows permission), the pull
+# requests, and the scenario issues beside them. It is minted per job from a
+# GitHub App installed on this repository alone, whose id and private key are
+# the QARE_SCORER_APP_ID and QARE_SCORER_APP_PRIVATE_KEY secrets. Without them
+# the workflow says so in its summary and scores nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: The qare release to score (YYYY.M.PATCH); the newest release when empty
+        required: false
+        default: ''
+      concurrency:
+        description: How many QARE runs at once (they share the model endpoint's capacity)
+        required: false
+        default: '2'
+      scenarios:
+        description: Scenario names separated by spaces; every scenario when empty
+        required: false
+        default: ''
+  schedule:
+    - cron: '23 * * * *'
+
+permissions: {}
+
+# One score at a time: two would double the load on the model endpoint and
+# race for the same scenario branches.
+concurrency:
+  group: score
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: prepare
+    if: github.repository == 'ViviDynamics/qare-proving-ground' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      release: ${{ steps.prepare.outputs.release }}
+      scenarios: ${{ steps.prepare.outputs.scenarios }}
+      concurrency: ${{ steps.prepare.outputs.concurrency }}
+      skip: ${{ steps.credential.outputs.missing == 'true' && 'true' || steps.prepare.outputs.skip }}
+    steps:
+      - id: credential
+        name: Check for the scorer's credential
+        env:
+          HAS_APP: ${{ secrets.QARE_SCORER_APP_ID != '' && secrets.QARE_SCORER_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_APP" = true ]; then
+            echo "missing=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "missing=true" >> "$GITHUB_OUTPUT"
+          echo "::warning::scorer credential not configured: nothing is scored"
+          {
+            echo "## Scorer credential not configured"
+            echo
+            echo "Nothing was scored. The scorer pushes scenario branches whose qare.yml it pins, and opens their pull requests,"
+            echo "which needs a GitHub App installed on this repository alone, with Contents, Issues, Pull requests and"
+            echo "Workflows read and write. Store its id as the QARE_SCORER_APP_ID secret and its private key as"
+            echo "QARE_SCORER_APP_PRIVATE_KEY."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.credential.outputs.missing != 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.credential.outputs.missing != 'true'
+        with:
+          node-version: '24'
+      - id: prepare
+        name: Resolve the release and the scenarios
+        if: steps.credential.outputs.missing != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          # Each value reaches the script as data, never as shell text.
+          RELEASE: ${{ github.event.inputs.release || '' }}
+          CONCURRENCY: ${{ github.event.inputs.concurrency || vars.SCORE_CONCURRENCY || '2' }}
+          SCENARIOS: ${{ github.event.inputs.scenarios || '' }}
+        run: node scripts/score/cli.js prepare --release "$RELEASE" --concurrency "$CONCURRENCY" --scenarios "$SCENARIOS" --event "$EVENT"
+
+  run:
+    name: run ${{ matrix.scenario }}
+    needs: prepare
+    if: needs.prepare.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    # A QARE run takes minutes; the scorer gives one two hours to finish.
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      # The cap on QARE runs at once: one scenario per job, at most this many jobs.
+      max-parallel: ${{ fromJSON(needs.prepare.outputs.concurrency) }}
+      matrix:
+        scenario: ${{ fromJSON(needs.prepare.outputs.scenarios) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - id: app
+        name: Mint the scorer's token for this repository
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.QARE_SCORER_APP_ID }}
+          private-key: ${{ secrets.QARE_SCORER_APP_PRIVATE_KEY }}
+          owner: ViviDynamics
+          repositories: qare-proving-ground
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Run the scenario on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCORER_TOKEN: ${{ steps.app.outputs.token }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          set -euo pipefail
+          git config user.name "qare-proving-ground scorer"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p records
+          node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --out "records/$SCENARIO.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: record-${{ matrix.scenario }}
+          path: records/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  score:
+    name: score
+    needs: [prepare, run]
+    # The score is written even when a scenario's job failed: its criteria
+    # come out undecided, named on the page.
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: record-*
+          merge-multiple: true
+          path: records
+      - name: Write the score
+        env:
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          CONCURRENCY: ${{ needs.prepare.outputs.concurrency }}
+          SCENARIOS: ${{ join(fromJSON(needs.prepare.outputs.scenarios), ' ') }}
+          TRIGGER: ${{ github.event_name == 'schedule' && 'by the hourly check for an unscored release' || 'by hand, from the Score workflow' }}
+        run: |
+          set -euo pipefail
+          mkdir -p records
+          node scripts/score/cli.js render --release "$RELEASE" --records records --concurrency "$CONCURRENCY" --scenarios "$SCENARIOS" --trigger "$TRIGGER"
+          cat "results/$RELEASE.md" >> "$GITHUB_STEP_SUMMARY"
+      - id: app
+        name: Mint the scorer's token for this repository
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.QARE_SCORER_APP_ID }}
+          private-key: ${{ secrets.QARE_SCORER_APP_PRIVATE_KEY }}
+          owner: ViviDynamics
+          repositories: qare-proving-ground
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Land the score on main through a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCORER_TOKEN: ${{ steps.app.outputs.token }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+        run: |
+          set -euo pipefail
+          git config user.name "qare-proving-ground scorer"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/score/cli.js publish --release "$RELEASE"

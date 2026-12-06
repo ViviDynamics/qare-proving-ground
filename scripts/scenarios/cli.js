@@ -4,24 +4,13 @@
 //
 //   node scripts/scenarios/cli.js validate
 //   node scripts/scenarios/cli.js show <name>
-//   node scripts/scenarios/cli.js recreate [<name>...] [--base <ref>] [--check] [--push <remote>] [--trailer <line>]...
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+//   node scripts/scenarios/cli.js recreate [<name>...] [--base <ref>] [--check] [--push <remote>] [--pin <release>] [--trailer <line>]...
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { git, recreateBranch, ROOT } from './branch.js'
 import { loadScenarios } from './load.js'
 
-const ROOT = resolve(import.meta.dirname, '../..')
 const SCENARIOS = join(ROOT, 'scenarios')
-
-function git(args, { cwd = ROOT } = {}) {
-  try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-  } catch (error) {
-    throw new Error(`git ${args.join(' ')}: ${String(error.stderr || error.message).trim()}`)
-  }
-}
 
 function loadAll() {
   const { scenarios, errors } = loadScenarios(SCENARIOS)
@@ -42,42 +31,6 @@ function pick(scenarios, names) {
   })
 }
 
-/**
- * Recreate one scenario's branch: main (or --base) with the scenario's patch
- * applied, committed in a temporary worktree so the caller's checkout is never
- * touched. --check only proves the patch still applies.
- */
-function recreate(scenario, { base, baseSha, check, push, trailers }) {
-  const dir = mkdtempSync(join(tmpdir(), `scenario-${scenario.name}-`))
-  try {
-    git(['worktree', 'add', '--detach', '--quiet', dir, baseSha])
-    try {
-      git(['apply', '--index', '--whitespace=nowarn', scenario.patch], { cwd: dir })
-    } catch (error) {
-      throw new Error(`scenario ${scenario.name}: its patch no longer applies to ${base}; regenerate scenarios/${scenario.name}/${scenario.patch.split('/').at(-1)}\n${error.message}`)
-    }
-    if (check) return `${scenario.name}: applies to ${base}`
-    const message = [
-      scenario.pullRequest.title,
-      '',
-      `The ${scenario.name} scenario (scenarios/${scenario.name}/scenario.yml), recreated from ${base} by scripts/scenarios/cli.js.`,
-      ...(trailers.length > 0 ? ['', ...trailers] : []),
-    ].join('\n')
-    git(['commit', '--quiet', '--no-verify', '-m', message], { cwd: dir })
-    const sha = git(['rev-parse', 'HEAD'], { cwd: dir })
-    git(['branch', '--force', scenario.branch, sha])
-    if (push) git(['push', '--quiet', '--force', push, `${sha}:refs/heads/${scenario.branch}`])
-    return `${scenario.name}: ${scenario.branch} at ${sha.slice(0, 12)}${push ? `, pushed to ${push}` : ''}`
-  } finally {
-    try {
-      git(['worktree', 'remove', '--force', dir])
-    } catch {
-      rmSync(dir, { recursive: true, force: true })
-      git(['worktree', 'prune'])
-    }
-  }
-}
-
 function main(argv) {
   const { positionals, values } = parseArgs({
     args: argv,
@@ -87,6 +40,7 @@ function main(argv) {
       check: { type: 'boolean', default: false },
       push: { type: 'string' },
       trailer: { type: 'string', multiple: true, default: [] },
+      pin: { type: 'string' },
     },
   })
   const [command, ...names] = positionals
@@ -108,7 +62,7 @@ function main(argv) {
     const failures = []
     for (const scenario of scenarios) {
       try {
-        console.log(recreate(scenario, { base: values.base, baseSha, check: values.check, push: values.push, trailers: values.trailer }))
+        console.log(recreateBranch(scenario, { base: values.base, baseSha, check: values.check, push: values.push, trailers: values.trailer, pin: values.pin }).message)
       } catch (error) {
         failures.push(error.message)
       }
@@ -117,7 +71,7 @@ function main(argv) {
     if (failures.length > 0) process.exit(1)
     return
   }
-  throw new Error('usage: cli.js validate | show <name> | recreate [<name>...] [--base <ref>] [--check] [--push <remote>] [--trailer <line>]')
+  throw new Error('usage: cli.js validate | show <name> | recreate [<name>...] [--base <ref>] [--check] [--push <remote>] [--pin <release>] [--trailer <line>]')
 }
 
 try {
