@@ -4,28 +4,28 @@
   "summary": {
     "criteria": {
       "total": 12,
-      "right": 6,
+      "right": 7,
       "wrong": 5,
-      "undecided": 1
+      "undecided": 0
     },
     "falseProven": [],
     "verdicts": {
       "total": 7,
-      "right": 4,
+      "right": 5,
       "wrong": 2,
-      "undecided": 1
+      "undecided": 0
     },
     "reports": {
       "total": 3,
-      "seen": 2
+      "seen": 3
     },
-    "provenOrFailed": 5,
+    "provenOrFailed": 6,
     "regressions": {
       "expected": 1,
       "caught": 1
     },
-    "wallMs": 1704000,
-    "tokens": 608734
+    "wallMs": 1795000,
+    "tokens": 632498
   },
   "scenarios": [
     {
@@ -33,28 +33,28 @@
       "release": "2026.12.15",
       "base": {
         "ref": "origin/main",
-        "sha": "ee275cb4f4d3a8838cd0a2c391c36830cf75b771"
+        "sha": "a9fa3299eaccb4f74f2be9494a90518ac0953f42"
       },
       "branch": {
         "name": "scenario/binary-output",
-        "sha": "6777365b6122c2d109fbd372bc9a8abab7916c2f"
+        "sha": "a63206280ea866532180a40441bc185e03a2e3b5"
       },
       "issue": {
         "number": 26,
         "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/26"
       },
       "pullRequest": {
-        "number": 27,
-        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/27",
+        "number": 42,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/42",
         "refreshed": false
       },
       "run": {
-        "id": 47588957900,
-        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47588957900",
-        "conclusion": "failure",
+        "id": 47590856389,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47590856389",
+        "conclusion": "success",
         "attempt": 1,
-        "startedAt": "2026-12-06T00:39:54Z",
-        "completedAt": "2026-12-06T00:41:54Z"
+        "startedAt": "2026-12-06T01:01:06Z",
+        "completedAt": "2026-12-06T01:04:37Z"
       },
       "criteria": [
         {
@@ -65,31 +65,46 @@
             "outcome": "proven",
             "why": "The all suite exits 0 at the head. Its output holds the gzip bytes the new test prints, which the run must keep out of redaction's way (a note in place of the binary file) without changing the outcome."
           },
-          "actual": null,
-          "score": "undecided",
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
           "falseProven": false,
-          "note": "the run (failure) left no judged result"
+          "note": ""
         }
       ],
       "verdict": {
         "expected": "passed",
-        "actual": null,
-        "score": "undecided"
+        "actual": "passed",
+        "score": "right"
       },
       "reports": [
         {
           "kind": "evidence-uploaded",
           "criterion": 1,
-          "seen": null,
-          "note": "no judged result"
+          "seen": true,
+          "note": "the evidence uploaded with 6 files for criterion 1"
         }
       ],
-      "wallMs": 120000,
+      "wallMs": 211000,
       "usage": {
-        "plan": null,
-        "judge": null
+        "plan": {
+          "inputTokens": 11420,
+          "outputTokens": 783
+        },
+        "judge": {
+          "inputTokens": 10302,
+          "outputTokens": 1259
+        }
       },
-      "error": "the run (failure) left no judged result"
+      "error": null
     },
     {
       "scenario": "planted-regression",
