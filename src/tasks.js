@@ -4,6 +4,12 @@
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 export const STATUSES = ['open', 'done']
 
+/** The orders a task list comes in: due (soonest due first, undated last) and title. */
+export const SORTS = {
+  due: 'due_on IS NULL, due_on, id DESC',
+  title: 'title COLLATE NOCASE, id',
+}
+
 export class ValidationError extends Error {}
 
 function clean(fields, { partial }) {
@@ -28,16 +34,13 @@ function clean(fields, { partial }) {
   return out
 }
 
-export function listTasks(db, ownerId, { status } = {}) {
+export function listTasks(db, ownerId, { status, sort = 'due' } = {}) {
   if (status !== undefined && !STATUSES.includes(status)) throw new ValidationError(`status must be one of ${STATUSES.join(', ')}`)
+  if (!Object.hasOwn(SORTS, sort)) throw new ValidationError(`sort must be one of ${Object.keys(SORTS).join(', ')}`)
   const where = status ? 'AND status = ?' : ''
   const args = status ? [ownerId, status] : [ownerId]
-  // Open tasks with a due date first, soonest first; then the rest, newest first.
   return db
-    .prepare(
-      `SELECT id, title, notes, status, due_on, created_at FROM tasks WHERE owner_id = ? ${where}
-       ORDER BY due_on IS NULL, due_on, id DESC`,
-    )
+    .prepare(`SELECT id, title, notes, status, due_on, created_at FROM tasks WHERE owner_id = ? ${where} ORDER BY ${SORTS[sort]}`)
     .all(...args)
 }
 

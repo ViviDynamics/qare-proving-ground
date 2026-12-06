@@ -59,7 +59,9 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
 - `/tasks`, heading "Your tasks". A line under it counts the tasks, for the
   seeded owner "3 open, 1 done". The filter links "All", "Open" and "Done"
   open `/tasks`, `/tasks?status=open` and `/tasks?status=done`; the current
-  one is marked `aria-current="page"`. A link "New task". A table with the
+  one is marked `aria-current="page"`. Under them, "Sort:" with the links
+  "Due date" (`/tasks?sort=due`) and "Title" (`/tasks?sort=title`). A link
+  "New task". A table with the
   columns "Title", "Due" and "Status"; each title links to the task's page, a
   task with no due date shows "No due date", and the status reads "Open" or
   "Done". A user with no tasks sees "No tasks yet." instead of the table.
