@@ -69,6 +69,7 @@ every page, label, seeded record and API answer.
 | `qare.yml` | pull requests from this repository, manual runs | Calls `ViviDynamics/qare/.github/workflows/pipeline.yml` at a pinned release, on GitHub-hosted runners |
 | `ci.yml` | pushes to main, pull requests | The test suite, the scenarios validated and their patches applied, and the QA stack booted, seeded and smoke-tested outside qare |
 | `disclosure-guard.yml` | every push and pull request | Blocks infrastructure detail and private terms from this public repository |
+| `field-scenario.yml` | field scenario pull requests and their reviews | Sets the commit status "owner approval": pending until a repository admin approves the head |
 | `score.yml` | daily at 06:23 UTC, when qare's newest release has no score yet; manual runs naming a release | Runs every scenario on the release, at most two at once, and lands its score in [results/](results/) |
 
 ## Scenarios
@@ -87,10 +88,16 @@ Every qare release is scored against the scenarios by `score.yml`:
 expected and actual outcome with false proven first, and the running table.
 A wrong answer blocks no qare release yet; it is reported there.
 
+## Field scenarios
+
+Failures QARE showed on private repositories become scenarios here only as
+their generic pattern, through a pull request the owner approves and merges.
+[scenarios/README.md](scenarios/README.md#field-scenarios) describes the
+route.
+
 ## What is coming
 
-A route for turning field failures into generic scenarios, and a release
-gate on a false proven. See the
+A release gate on a false proven. See the
 [proving-ground epic](https://github.com/ViviDynamics/qare/issues/484).
 Everything here is generic: no private model, host, repository or business
 detail belongs in this repository, and the disclosure guard holds it to that.

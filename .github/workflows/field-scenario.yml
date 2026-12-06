@@ -1,0 +1,61 @@
+name: Field scenario approval
+
+# A field scenario (scenarios/README.md, "Field scenarios") arrives as a pull
+# request from a field-scenario/<name> branch, opened by the private intake.
+# It lands only when the owner approves and merges it; no automation merges
+# it. This workflow shows that state on the pull request as the commit status
+# "owner approval": pending until a repository admin approves the current
+# head, success once one has. A push after the approval puts it back to
+# pending, because the approval was of other content.
+#
+# It reads reviews and writes one commit status, and runs no code from the
+# pull request: the checkout-free job below only calls the GitHub API.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: field-scenario-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  approval:
+    name: owner approval status
+    if: startsWith(github.event.pull_request.head.ref, 'field-scenario/') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set "owner approval" from the reviews of the current head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Each reviewer's latest deciding review; an approval counts only
+          # for the head it was given on.
+          reviews=$(gh api --paginate "repos/$REPO/pulls/$PR/reviews" --jq '.[] | {user: .user.login, state, commit_id}' | jq -s .)
+          approvers=$(jq -r --arg sha "$SHA" '
+            map(select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))
+            | group_by(.user) | map(last)
+            | map(select(.state == "APPROVED" and .commit_id == $sha)) | .[].user' <<<"$reviews")
+          approved=""
+          for user in $approvers; do
+            permission=$(gh api "repos/$REPO/collaborators/$user/permission" --jq .permission)
+            if [ "$permission" = admin ]; then approved=$user; break; fi
+          done
+          if [ -n "$approved" ]; then
+            state=success; description="Approved by $approved at this head; the owner merges it"
+          else
+            state=pending; description="Waits for the owner to approve and merge; no automation merges a field scenario"
+          fi
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$state" -f context="owner approval" -f description="$description" > /dev/null
+          echo "owner approval: $state ($description)"

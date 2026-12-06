@@ -185,9 +185,18 @@ test('each field is checked, and every problem is listed at once', () => {
   assert.deepEqual(problems(VALID.replace('      why: Because.\n    - criterion: 2', '    - criterion: 2')), ['expect.criteria[0].why must say why this is the right outcome'])
   assert.deepEqual(problems(VALID, { name: 'other' }), ['name "sample" must be the directory\'s name, "other"', 'branch must be "scenario/other"'])
   assert.deepEqual(problems(VALID, { patch: false }), ['patch change.patch does not exist in scenarios/sample'])
-  assert.deepEqual(problems(VALID.replace('about:', 'abuot:')), ['the file has an unknown key "abuot" (it takes name, about, branch, patch, issue, pull_request, expect)', 'about must say what the scenario tests'])
+  assert.deepEqual(problems(VALID.replace('about:', 'abuot:')), ['the file has an unknown key "abuot" (it takes name, about, intake, branch, patch, issue, pull_request, expect)', 'about must say what the scenario tests'])
   assert.deepEqual(problems(VALID.replace('## Acceptance criteria', '## Notes')), ['issue.body: the issue body has no "## Acceptance criteria" section'])
   assert.deepEqual(problems(VALID.replace('name: sample', 'name: [sample]')), ['scenario.yml: line 1: "[" starts something outside the YAML this reader takes'])
+})
+
+test('a field scenario carries an opaque intake id, and nothing else in its place', () => {
+  const withIntake = (id) => VALID.replace('about:', `intake: ${id}\nabout:`)
+  assert.deepEqual(problems(withIntake('fi-0123456789')), [])
+  assert.equal(loadScenario(scenario(withIntake('fi-0123456789'))).intake, 'fi-0123456789')
+  assert.equal(loadScenario(scenario(VALID)).intake, undefined)
+  const refused = ['intake must be an opaque intake id: "fi-" and ten lowercase hex digits']
+  for (const id of ['fi-012345678', 'fi-0123456789a', 'FI-0123456789', 'fi-ABCDEF0123', 'some-repo#12', 'https://example.test/issues/12']) assert.deepEqual(problems(withIntake(id)), refused, id)
 })
 
 test('run-level expectations name a known kind and the fields it takes', () => {

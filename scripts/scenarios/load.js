@@ -26,6 +26,13 @@ export const REASONS = {
 
 export const VERDICTS = ['passed', 'failed', 'blocked', 'refused', 'waived']
 
+/**
+ * A field scenario's intake id: opaque, so it names no private repository,
+ * run or person. Only the private side can look it up (scenarios/README.md,
+ * "Field scenarios").
+ */
+export const INTAKE = /^fi-[0-9a-f]{10}$/
+
 /** The check kinds a qare plan carries. */
 export const CHECK_KINDS = ['command', 'flow', 'visual', 'mail', 'tool', 'a11y', 'http']
 
@@ -126,11 +133,12 @@ function only(value, keys, where, problems) {
 /** Validate one parsed scenario file. Returns the problems; empty means valid. */
 function validate(doc, { dirName, dir }) {
   const problems = []
-  if (!only(doc, ['name', 'about', 'branch', 'patch', 'issue', 'pull_request', 'expect'], 'the file', problems)) return { problems }
+  if (!only(doc, ['name', 'about', 'intake', 'branch', 'patch', 'issue', 'pull_request', 'expect'], 'the file', problems)) return { problems }
 
   if (!isText(doc.name) || !NAME.test(doc.name)) problems.push('name must be lowercase words joined by hyphens')
   else if (doc.name !== dirName) problems.push(`name "${doc.name}" must be the directory's name, "${dirName}"`)
   if (!isText(doc.about)) problems.push('about must say what the scenario tests')
+  if (doc.intake !== undefined && !(isText(doc.intake) && INTAKE.test(doc.intake))) problems.push('intake must be an opaque intake id: "fi-" and ten lowercase hex digits')
   if (doc.branch !== `scenario/${dirName}`) problems.push(`branch must be "scenario/${dirName}"`)
   if (!isText(doc.patch) || !PATCH.test(doc.patch)) problems.push('patch must name a .patch file in the scenario directory')
   else if (!existsSync(join(dir, doc.patch))) problems.push(`patch ${doc.patch} does not exist in scenarios/${dirName}`)
@@ -237,6 +245,7 @@ export function loadScenario(dir) {
   return {
     name: doc.name,
     about: doc.about,
+    intake: doc.intake,
     dir: path,
     branch: doc.branch,
     patch: join(path, doc.patch),
