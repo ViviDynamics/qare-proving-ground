@@ -52,7 +52,8 @@ planner answer move the score; three show how steady each answer is.
 4. For each further repeat it pushes the same tree to the scenario branch
    again as a new commit (its message carries `Score-Run: <n> of <N>`), so
    the open pull request starts a fresh QARE run, and reads that one too. A
-   scenario's runs go one after another, all from the same main commit.
+   scenario's runs go one after another, all from the same main commit, each
+   with a scorer's token minted just before it (an App token lasts an hour).
 5. It closes the pull request unmerged and the issue, and scores the runs.
 
 Each criterion scores, in each run:

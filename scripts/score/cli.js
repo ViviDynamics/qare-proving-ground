@@ -3,13 +3,17 @@
 // the scoring; .github/workflows/score.yml runs it for every release.
 //
 //   node scripts/score/cli.js prepare [--release <tag>] [--scenarios "<name> ..."] [--concurrency <n>] [--repeats <n>] [--event <name>]
-//   node scripts/score/cli.js run <name> --release <tag> [--repeats <n>] --out-dir <dir>
+//   node scripts/score/cli.js base
+//   node scripts/score/cli.js run <name> --release <tag> [--repeat <k>] [--repeats <n>] [--base-sha <sha>] --out-dir <dir>
 //   node scripts/score/cli.js all --release <tag> [--scenarios "<name> ..."] [--concurrency <n>] [--repeats <n>] --out-dir <dir>
 //   node scripts/score/cli.js render --release <tag> --records <dir> [--repeats <n>] [--trigger <text>] [--concurrency <n>]
 //
 // Each scenario runs --repeats times (3 unless told otherwise), one run after
 // another, and leaves a record per run: <dir>/<name>.<repeat>.json. render
 // scores each criterion and verdict by the majority of a scenario's runs.
+// `run` makes one run (--repeat, 1 unless named) and closes the scenario's
+// pull request after the last; `base` prints the main commit all of a
+// scenario's runs start from, for --base-sha.
 //   node scripts/score/cli.js publish --release <tag>
 //
 // GH_TOKEN reads (the workflow's own token); SCORER_TOKEN writes what must
@@ -23,13 +27,14 @@ import { loadScenarios } from '../scenarios/load.js'
 import { changesSince, missingRecord, scoreRuns } from './compare.js'
 import { api, sleep, tokens as readTokens } from './github.js'
 import { renderData, renderPage, tableRow, updateTable } from './render.js'
-import { runScenario } from './run.js'
+import { resolveBase, runOnce, runScenario } from './run.js'
 
 const REPO = process.env.GITHUB_REPOSITORY || 'ViviDynamics/qare-proving-ground'
 const QARE = 'ViviDynamics/qare'
 const RESULTS = join(ROOT, 'results')
 const DEFAULT_CONCURRENCY = 2
 const DEFAULT_REPEATS = 3
+// score.yml has one step per run, up to this many: raise both together.
 const MAX_REPEATS = 5
 
 function scenariosOrExit() {
@@ -148,6 +153,8 @@ async function main(argv) {
       scenarios: { type: 'string' },
       concurrency: { type: 'string' },
       repeats: { type: 'string' },
+      repeat: { type: 'string' },
+      'base-sha': { type: 'string' },
       event: { type: 'string' },
       out: { type: 'string' },
       'out-dir': { type: 'string' },
@@ -183,12 +190,22 @@ async function main(argv) {
     if (names.length !== 1) throw new Error('run takes one scenario name')
     const dir = values['out-dir']
     if (!dir) throw new Error('run needs --out-dir <dir>')
-    mkdirSync(dir, { recursive: true })
     const [scenario] = pick(scenariosOrExit(), names[0])
-    // Each run's record is written as soon as it is gathered. A failed run is
-    // a record with an error, scored as undecided; the job still succeeds so
-    // the score is written.
-    await runScenario(scenario, { release: releaseOf(values.release), repo: REPO, tokens: readTokens(), repeats: repeatsOf(values.repeats), keepOpen: values['keep-open'], log: logger(scenario.name), onRecord: (record) => writeFileSync(recordFile(dir, scenario.name, record.repeat), `${JSON.stringify(record, null, 2)}\n`) })
+    const repeats = repeatsOf(values.repeats)
+    const repeat = values.repeat === undefined ? 1 : Number(values.repeat)
+    if (!Number.isInteger(repeat) || repeat < 1 || repeat > repeats) throw new Error(`repeat must be a whole number from 1 to ${repeats} (got "${values.repeat}")`)
+    const baseSha = values['base-sha'] || undefined
+    if (baseSha !== undefined && !/^[0-9a-f]{40}$/.test(baseSha)) throw new Error(`--base-sha must be a full commit sha (got "${baseSha}")`)
+    mkdirSync(dir, { recursive: true })
+    // A failed run is a record with an error, scored as undecided; the job
+    // still succeeds so the score is written.
+    const record = await runOnce(scenario, { release: releaseOf(values.release), repo: REPO, tokens: readTokens(), baseSha, repeat, repeats, close: repeat === repeats, keepOpen: values['keep-open'], log: logger(scenario.name) })
+    writeFileSync(recordFile(dir, scenario.name, repeat), `${JSON.stringify(record, null, 2)}\n`)
+    return
+  }
+
+  if (command === 'base') {
+    output({ sha: resolveBase() })
     return
   }
 

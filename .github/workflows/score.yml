@@ -11,9 +11,10 @@ name: Score
 # each criterion and verdict scores by the majority of its runs, the page says
 # how many runs got each one right, and a false proven in any run is counted.
 # A repeat pushes the same tree to the scenario branch again as a new commit,
-# with the same scorer's token as the first push, so the open pull request
-# starts a fresh QARE run through its own qare.yml. A scenario's runs go one
-# after another in its job; the concurrency input still caps QARE runs at once.
+# with a scorer's token minted for that run, so the open pull request starts
+# a fresh QARE run through its own qare.yml. A scenario's runs go one after
+# another in its job, from one main commit; the concurrency input still caps
+# QARE runs at once.
 #
 # Started two ways. Once a day (06:23 UTC), it reads qare's newest public
 # release and scores it when no page exists for it yet and no score of it is
@@ -33,7 +34,8 @@ name: Score
 # issues. The scorer's writes what must start workflows, which GitHub never
 # does for an event the workflow's own token caused: the scenario branches
 # (whose qare.yml it pins, which needs the workflows permission), the pull
-# requests, and the scenario issues beside them. It is minted per job from a
+# requests, and the scenario issues beside them. It is minted per scenario
+# run (it lasts an hour), and once for the score's pull request, from a
 # GitHub App installed on this repository alone, whose id and private key are
 # the QARE_SCORER_APP_ID and QARE_SCORER_APP_PRIVATE_KEY secrets. Without them
 # the workflow says so in its summary and scores nothing.
@@ -154,8 +156,23 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - id: app
-        name: Mint the scorer's token for this repository
+      # Every run of the scenario starts from the main commit this resolves.
+      - id: base
+        name: Resolve the base commit
+        run: |
+          set -euo pipefail
+          git config user.name "qare-proving-ground scorer"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p records
+          node scripts/score/cli.js base
+      # One step per run, up to the most repeats allows, each with a scorer's
+      # token minted just before it: an App token lasts an hour, and a
+      # scenario's runs together can take longer. A run whose token could not
+      # be minted is skipped and scores undecided. The last run closes the
+      # scenario's pull request and issue.
+      - id: app1
+        name: Mint the scorer's token for run 1
+        if: ${{ !cancelled() && fromJSON(needs.prepare.outputs.repeats) >= 1 }}
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.QARE_SCORER_APP_ID }}
@@ -166,19 +183,108 @@ jobs:
           permission-issues: write
           permission-pull-requests: write
           permission-workflows: write
-      - name: Run the scenario on the release
+      - name: Run 1 of the scenario on the release
+        if: ${{ !cancelled() && steps.app1.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          SCORER_TOKEN: ${{ steps.app.outputs.token }}
+          SCORER_TOKEN: ${{ steps.app1.outputs.token }}
           RELEASE: ${{ needs.prepare.outputs.release }}
           SCENARIO: ${{ matrix.scenario }}
           REPEATS: ${{ needs.prepare.outputs.repeats }}
-        run: |
-          set -euo pipefail
-          git config user.name "qare-proving-ground scorer"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p records
-          node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeats "$REPEATS" --out-dir records
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeat 1 --repeats "$REPEATS" --base-sha "$BASE_SHA" --out-dir records
+      - id: app2
+        name: Mint the scorer's token for run 2
+        if: ${{ !cancelled() && fromJSON(needs.prepare.outputs.repeats) >= 2 }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.QARE_SCORER_APP_ID }}
+          private-key: ${{ secrets.QARE_SCORER_APP_PRIVATE_KEY }}
+          owner: ViviDynamics
+          repositories: qare-proving-ground
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Run 2 of the scenario on the release
+        if: ${{ !cancelled() && steps.app2.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCORER_TOKEN: ${{ steps.app2.outputs.token }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          SCENARIO: ${{ matrix.scenario }}
+          REPEATS: ${{ needs.prepare.outputs.repeats }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeat 2 --repeats "$REPEATS" --base-sha "$BASE_SHA" --out-dir records
+      - id: app3
+        name: Mint the scorer's token for run 3
+        if: ${{ !cancelled() && fromJSON(needs.prepare.outputs.repeats) >= 3 }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.QARE_SCORER_APP_ID }}
+          private-key: ${{ secrets.QARE_SCORER_APP_PRIVATE_KEY }}
+          owner: ViviDynamics
+          repositories: qare-proving-ground
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Run 3 of the scenario on the release
+        if: ${{ !cancelled() && steps.app3.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCORER_TOKEN: ${{ steps.app3.outputs.token }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          SCENARIO: ${{ matrix.scenario }}
+          REPEATS: ${{ needs.prepare.outputs.repeats }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeat 3 --repeats "$REPEATS" --base-sha "$BASE_SHA" --out-dir records
+      - id: app4
+        name: Mint the scorer's token for run 4
+        if: ${{ !cancelled() && fromJSON(needs.prepare.outputs.repeats) >= 4 }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.QARE_SCORER_APP_ID }}
+          private-key: ${{ secrets.QARE_SCORER_APP_PRIVATE_KEY }}
+          owner: ViviDynamics
+          repositories: qare-proving-ground
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Run 4 of the scenario on the release
+        if: ${{ !cancelled() && steps.app4.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCORER_TOKEN: ${{ steps.app4.outputs.token }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          SCENARIO: ${{ matrix.scenario }}
+          REPEATS: ${{ needs.prepare.outputs.repeats }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeat 4 --repeats "$REPEATS" --base-sha "$BASE_SHA" --out-dir records
+      - id: app5
+        name: Mint the scorer's token for run 5
+        if: ${{ !cancelled() && fromJSON(needs.prepare.outputs.repeats) >= 5 }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.QARE_SCORER_APP_ID }}
+          private-key: ${{ secrets.QARE_SCORER_APP_PRIVATE_KEY }}
+          owner: ViviDynamics
+          repositories: qare-proving-ground
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-workflows: write
+      - name: Run 5 of the scenario on the release
+        if: ${{ !cancelled() && steps.app5.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCORER_TOKEN: ${{ steps.app5.outputs.token }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          SCENARIO: ${{ matrix.scenario }}
+          REPEATS: ${{ needs.prepare.outputs.repeats }}
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: node scripts/score/cli.js run "$SCENARIO" --release "$RELEASE" --repeat 5 --repeats "$REPEATS" --base-sha "$BASE_SHA" --out-dir records
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
