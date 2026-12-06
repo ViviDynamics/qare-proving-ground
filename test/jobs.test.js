@@ -25,7 +25,7 @@ test('an export writes the user\'s tasks as CSV to storage and mails them a down
   const message = stack.smtp.messages.at(-1)
   assert.equal(message.to, 'owner@taskboard.test')
   assert.equal(message.subject, 'Your task export is ready')
-  assert.match(message.text, /Your export of 4 tasks is ready\./)
+  assert.match(message.text, /^Hello Olive Owner,\n\nYour export of 4 tasks is ready\./)
   assert.match(message.text, new RegExp(`${stack.base}/exports/${exportId}/download`))
 })
 
