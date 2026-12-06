@@ -135,7 +135,7 @@ async function main(argv) {
     const scenarios = pick(scenariosOrExit(), values.scenarios)
     const concurrency = concurrencyOf(values.concurrency)
     const release = await resolveRelease(values.release, readTokens().read)
-    // The hourly check scores a release once: not when its page is on main,
+    // The daily check scores a release once: not when its page is on main,
     // nor while its score waits to merge. A manual run scores it again on purpose.
     let why = ''
     if (values.event !== 'workflow_dispatch') {

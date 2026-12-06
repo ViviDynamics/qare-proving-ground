@@ -66,11 +66,11 @@ wall time of the QARE run and the model tokens its plan and judge spent.
 
 ## Running it
 
-Every hour the workflow reads qare's newest public release and scores it
-when no page exists for it yet and no score of it is waiting to merge, so a
-release is scored within about an hour of being published (plus the half
-hour or so the runs take), and nothing from qare reaches into this
-repository. Started by hand, it scores the release named, the newest when
+Once a day (06:23 UTC) the workflow reads qare's newest public release and
+scores it when no page exists for it yet and no score of it is waiting to
+merge. The newest release is scored within a day (plus the half hour or so
+the runs take); releases cut in between are skipped, to spare the shared
+model endpoint. Nothing from qare reaches into this repository. Started by hand, it scores the release named, the newest when
 left empty, again if it was scored before.
 
 The workflow's writes (scenario branches, which change `qare.yml`, their pull
