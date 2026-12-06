@@ -1,10 +1,12 @@
-// Run one scenario through the real pipeline on one qare release: recreate
-// its branch from main with QARE pinned to the release, open or refresh its
-// issue and its pull request, wait for the QARE run, and gather what the run
-// left (the judged result, the plan, the comment's hosts, any stub issue)
-// into a record that compare.js scores. The pull request and the issue are
-// closed after the run: scenario branches carry planted bugs and are never
-// merged.
+// Run one scenario through the real pipeline on one qare release, as many
+// times as asked: recreate its branch from main with QARE pinned to the
+// release, open or refresh its issue and its pull request, wait for the QARE
+// run, and gather what the run left (the judged result, the plan, the
+// comment's hosts, any stub issue) into a record that compare.js scores.
+// Each repeat pushes the same tree again as a new commit (its message names
+// the repeat), so the open pull request starts a fresh QARE run of its own,
+// one after another. The pull request and the issue are closed after the last
+// run: scenario branches carry planted bugs and are never merged.
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -144,17 +146,12 @@ export async function collect(run, scenario, record, { repo, tokens }) {
   record.stubIssues = issues.filter((i) => !i.pull_request && /stub/i.test(i.title)).map((i) => ({ number: i.number, title: i.title, url: i.html_url }))
 }
 
-/**
- * Run one scenario on one release and return its record. Never throws: a
- * failure is the record's error, and the criteria it left unanswered score
- * as undecided.
- */
-export async function runScenario(scenario, options) {
-  const { release, repo, tokens, base = 'origin/main', keepOpen = false, log = () => {} } = options
-  const timing = { appearMs: 10 * 60_000, completeMs: 120 * 60_000, pollMs: 20_000, ...options.timing }
-  const record = {
+function emptyRecord(scenario, release, repeat, repeats) {
+  return {
     scenario: scenario.name,
     release,
+    repeat,
+    repeats,
     base: null,
     branch: null,
     issue: null,
@@ -168,39 +165,90 @@ export async function runScenario(scenario, options) {
     evidenceUploaded: false,
     error: null,
   }
+}
+
+/** Close a scenario's pull request unmerged and its issue, best effort. */
+async function closeScenario({ pullRequest, issue }, { repo, tokens, log }) {
+  if (pullRequest) await api(`repos/${repo}/pulls/${pullRequest.number}`, { method: 'PATCH', token: tokens.write, body: { state: 'closed' } }).catch((e) => log(`could not close the pull request: ${e.message}`))
+  if (issue) await api(`repos/${repo}/issues/${issue.number}`, { method: 'PATCH', token: tokens.write, body: { state: 'closed', state_reason: 'not_planned' } }).catch((e) => log(`could not close the issue: ${e.message}`))
+}
+
+/** The base commit every run of a scenario starts from: `base` as it is now. */
+export function resolveBase(base = 'origin/main') {
+  if (base === 'origin/main') git(['fetch', '--quiet', 'origin', 'main'], { cwd: ROOT })
+  return git(['rev-parse', '--verify', `${base}^{commit}`])
+}
+
+/**
+ * Run a scenario once, as run `repeat` of `repeats`, and return its record.
+ * Never throws: a failure is the record's error, and the criteria it left
+ * unanswered score as undecided. The pull request stays open for the next
+ * run unless `close` (the last run) says otherwise. Each run is its own call
+ * so the Score workflow can mint a fresh scorer's token for it: an App token
+ * lasts an hour, and a scenario's runs together can take longer.
+ */
+export async function runOnce(scenario, options) {
+  const { release, repo, tokens, base = 'origin/main', repeat = 1, repeats = 1, close = true, keepOpen = false, log = () => {} } = options
+  const timing = { appearMs: 10 * 60_000, completeMs: 120 * 60_000, pollMs: 20_000, ...options.timing }
+  const record = emptyRecord(scenario, release, repeat, repeats)
+  const say = repeats > 1 ? (line) => log(`run ${repeat} of ${repeats}: ${line}`) : log
   try {
-    if (base === 'origin/main') git(['fetch', '--quiet', 'origin', 'main'], { cwd: ROOT })
-    const baseSha = git(['rev-parse', '--verify', `${base}^{commit}`])
+    const baseSha = options.baseSha ?? resolveBase(base)
     record.base = { ref: base, sha: baseSha }
     record.issue = await ensureIssue(scenario, { repo, tokens })
-    log(`issue ${record.issue.url}`)
+    say(`issue ${record.issue.url}`)
     const push = `https://x-access-token:${tokens.write}@github.com/${repo}.git`
-    const { sha } = recreateBranch(scenario, { base, baseSha, pin: release, push })
+    // Each repeat is the same tree as a new commit, which starts a fresh QARE
+    // run on the open pull request; the trailer keeps two such commits apart
+    // even when made within the same second.
+    const trailers = repeats > 1 ? [`Score-Run: ${repeat} of ${repeats}`] : []
+    const { sha } = recreateBranch(scenario, { base, baseSha, pin: release, push, trailers })
     record.branch = { name: scenario.branch, sha }
-    log(`${scenario.branch} at ${sha.slice(0, 12)}, QARE pinned to ${release}`)
+    say(`${scenario.branch} at ${sha.slice(0, 12)}, QARE pinned to ${release}`)
     record.pullRequest = await ensurePullRequest(scenario, record.issue, { repo, tokens })
-    log(`pull request ${record.pullRequest.url}${record.pullRequest.refreshed ? ' (refreshed)' : ''}`)
-    let run = await waitForRun(sha, scenario.branch, { repo, tokens, log, ...timing })
+    say(`pull request ${record.pullRequest.url}${record.pullRequest.refreshed ? ' (refreshed)' : ''}`)
+    let run = await waitForRun(sha, scenario.branch, { repo, tokens, log: say, ...timing })
     // A run that ended with no verdict at all (a registry that refused a
     // pull, a runner lost) says nothing about qare's answers: its failed jobs
-    // are run once more before the scenario is scored undecided.
+    // are run once more before the run is scored undecided.
     if (run.conclusion !== 'success' && !(await judged(run, { repo, tokens }))) {
-      log(`QARE run ${run.conclusion} with no verdict; re-running its failed jobs once`)
+      say(`QARE run ${run.conclusion} with no verdict; re-running its failed jobs once`)
       await api(`repos/${repo}/actions/runs/${run.id}/rerun-failed-jobs`, { method: 'POST', token: tokens.read })
       run = await waitForAttempt(run, { repo, tokens, ...timing })
     }
     record.run = { id: run.id, url: run.html_url, conclusion: run.conclusion, attempt: run.run_attempt, startedAt: run.run_started_at, completedAt: run.updated_at }
-    log(`QARE run ${run.conclusion}`)
+    say(`QARE run ${run.conclusion}`)
     await collect(run, scenario, record, { repo, tokens })
   } catch (error) {
     record.error = error.message
-    log(`error: ${error.message}`)
+    say(`error: ${error.message}`)
   } finally {
-    if (!keepOpen) {
-      // Best effort: a scenario's pull request is closed unmerged after its run.
-      if (record.pullRequest) await api(`repos/${repo}/pulls/${record.pullRequest.number}`, { method: 'PATCH', token: tokens.write, body: { state: 'closed' } }).catch((e) => log(`could not close the pull request: ${e.message}`))
-      if (record.issue) await api(`repos/${repo}/issues/${record.issue.number}`, { method: 'PATCH', token: tokens.write, body: { state: 'closed', state_reason: 'not_planned' } }).catch((e) => log(`could not close the issue: ${e.message}`))
-    }
+    // A scenario's pull request is closed unmerged after its last run.
+    if (close && !keepOpen) await closeScenario(record, { repo, tokens, log: say })
   }
   return record
+}
+
+/**
+ * Run a scenario `repeats` times, one run after another from the same base
+ * commit, handing each record to onRecord as soon as it is gathered. Used by
+ * `cli.js all`, run by hand with one token throughout.
+ */
+export async function runScenario(scenario, options) {
+  const { repeats = 1, onRecord = () => {}, base = 'origin/main' } = options
+  const records = []
+  let baseSha = options.baseSha ?? null
+  for (let repeat = 1; repeat <= repeats; repeat++) {
+    if (baseSha === null) {
+      try {
+        baseSha = resolveBase(base)
+      } catch {
+        // runOnce records the failure when it resolves the base itself.
+      }
+    }
+    const record = await runOnce(scenario, { ...options, baseSha: baseSha ?? undefined, repeat, repeats, close: repeat === repeats })
+    records.push(record)
+    onRecord(record)
+  }
+  return records
 }
