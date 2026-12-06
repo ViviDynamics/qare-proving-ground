@@ -26,6 +26,7 @@ requests are closed after their run, never merged.
 ```yaml
 name: planted-regression          # the directory's name
 about: What the scenario tests and why its answers are right.
+intake: fi-0123456789             # optional: a field scenario's opaque intake id (see "Field scenarios")
 branch: scenario/planted-regression
 patch: change.patch
 
@@ -120,6 +121,29 @@ issue does not state, a criterion with two, or two criteria with the same
 wording (which qare reads as one). It also refuses a reason that cannot
 explain its outcome, a verdict the outcomes contradict, a missing `why` or
 patch, and any key it does not know.
+
+## Field scenarios
+
+Some scenarios start as a failure QARE showed on a private repository. Those
+details stay private: the failure is recorded on the private side, and only
+its generic pattern comes here, as a scenario on Taskboard that reproduces
+the same failure class. Such a scenario:
+
+- arrives as a pull request from a `field-scenario/<name>` branch, with the
+  scenario, its patch and its row in the table below;
+- passed the disclosure guard and the private term list before it was
+  pushed, where that list lives, and passes them again here;
+- carries `intake: fi-<ten hex digits>`, an opaque id that names no
+  repository, run or person, so the private side can trace the field failure
+  to this scenario and on to the qare fix, and nobody else can;
+- lands only when the owner approves and merges it. The "Field scenario
+  approval" workflow shows that as the commit status "owner approval",
+  pending until a repository admin approves the current head. No automation
+  merges a field scenario.
+
+A field scenario is written like any other: what a correct QARE does, with a
+`why` for each expectation, and no name, path, host, model or business term
+from the private side.
 
 ## Running a scenario
 
