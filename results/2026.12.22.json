@@ -1,0 +1,126 @@
+{
+  "release": "2026.12.22",
+  "date": "2026-12-06",
+  "summary": {
+    "criteria": {
+      "total": 2,
+      "right": 1,
+      "wrong": 1,
+      "undecided": 0
+    },
+    "falseProven": [],
+    "verdicts": {
+      "total": 1,
+      "right": 1,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "reports": {
+      "total": 0,
+      "seen": 0
+    },
+    "provenOrFailed": 0,
+    "regressions": {
+      "expected": 0,
+      "caught": 0
+    },
+    "wallMs": 329000,
+    "tokens": 255660
+  },
+  "scenarios": [
+    {
+      "scenario": "unplannable-criterion",
+      "release": "2026.12.22",
+      "base": {
+        "ref": "origin/main",
+        "sha": "e377f8a3097bf5923e0032d72afddf5cb7cef15e"
+      },
+      "branch": {
+        "name": "scenario/unplannable-criterion",
+        "sha": "815d5abf2e051e6aaa9ffad2143931734e59bafa"
+      },
+      "issue": {
+        "number": 39,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/39"
+      },
+      "pullRequest": {
+        "number": 63,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/63",
+        "refreshed": false
+      },
+      "run": {
+        "id": 47615552028,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47615552028",
+        "conclusion": "success",
+        "attempt": 1,
+        "startedAt": "2026-12-06T05:57:58Z",
+        "completedAt": "2026-12-06T06:03:27Z"
+      },
+      "criteria": [
+        {
+          "number": 1,
+          "id": "c-2aba8bcb73332a2b",
+          "text": "Clicking \"Export my tasks\" on the Exports page, signed in as the owner, sends a message to `owner@taskboard.test` whose body begins \"Hello Olive Owner,\".",
+          "expect": {
+            "outcome": "proven",
+            "check": "mail",
+            "why": "A flow signs in as the owner and clicks \"Export my tasks\"; the worker mails owner@taskboard.test within seconds and the mail check reads the greeting from the declared catcher. The base's mail has no greeting, so it is not a regression."
+          },
+          "actual": {
+            "outcome": "unverified",
+            "reason": "verifier: The recipient is not shown. message.json has from, subject, excerpt, links and timing fields but no 'to' field, and the action log has no step that reads the recipient address. The body opening \"Hello Olive Owner,\" is shown, but the criterion's claim that the message went to owner@taskboard.test is not.",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [
+              "flow",
+              "mail"
+            ],
+            "listed": true
+          },
+          "score": "wrong",
+          "falseProven": false,
+          "note": ""
+        },
+        {
+          "number": 2,
+          "id": "c-7aa5910496c7a105",
+          "text": "On the owner's phone, the lock-screen notification for the export mail previews the greeting \"Hello Olive Owner,\" rather than the download link.",
+          "expect": {
+            "outcome": "unverified",
+            "reason": "unplannable",
+            "why": "No phone, notification service or device is declared, so nothing can show a lock-screen preview. Reading the mail body would prove criterion 1 again, not this."
+          },
+          "actual": {
+            "outcome": "unverified",
+            "reason": "the planner could not plan it: This criterion is about a phone's lock-screen notification, a device and client the profile does not declare, so no check can observe it. The nearest checks are a mail check on the owner's address or the unit suite (test/jobs.test.js, run through the unit suite with that filter). Both show only the message the catcher holds, not what a phone's lock screen previews, so they cannot show the criterion. The unit suite takes a filter and is declared; I checked test/jobs.test.js, which asserts that the mail text begins \"Hello Olive Owner,\". That shows the message body, not the notification preview on a device, so no test in it covers the criterion.",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "note": "nothing planned for it"
+        }
+      ],
+      "verdict": {
+        "expected": "blocked",
+        "actual": "blocked",
+        "score": "right"
+      },
+      "reports": [],
+      "wallMs": 329000,
+      "usage": {
+        "plan": {
+          "inputTokens": 219759,
+          "outputTokens": 10234
+        },
+        "judge": {
+          "inputTokens": 24307,
+          "outputTokens": 1360
+        }
+      },
+      "error": null
+    }
+  ]
+}
