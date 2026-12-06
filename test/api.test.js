@@ -77,6 +77,15 @@ test('another user\'s task is not found through the API', async () => {
   assert.equal((await api('DELETE', `/api/tasks/${memberTask.id}`)).status, 404)
 })
 
+test('OPTIONS names the methods a resource takes, with no token', async () => {
+  const res = await api('OPTIONS', '/api/tasks', { token: null })
+  assert.equal(res.status, 204)
+  assert.equal(res.headers.get('allow'), 'GET, POST, OPTIONS')
+  assert.equal((await api('OPTIONS', '/api/tasks/1', { token: null })).headers.get('allow'), 'GET, PATCH, DELETE, OPTIONS')
+  assert.equal((await api('OPTIONS', '/api/nowhere', { token: null })).status, 404)
+  assert.equal((await api('GET', '/api/tasks', { token: null })).status, 401)
+})
+
 test('an unknown API path answers 404 in JSON', async () => {
   const res = await api('GET', '/api/nothing-here')
   assert.equal(res.status, 404)
