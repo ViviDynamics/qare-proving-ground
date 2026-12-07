@@ -29,6 +29,15 @@ test('GET /api/me names the token\'s user', async () => {
   assert.deepEqual(await res.json(), { id: 1, email: 'owner@taskboard.test', name: 'Olive Owner' })
 })
 
+test('GET /api/stats counts the token\'s user\'s open and done tasks, and needs the token', async () => {
+  const res = await api('GET', '/api/stats')
+  assert.equal(res.status, 200)
+  assert.deepEqual(await res.json(), { open: 3, done: 1 })
+  const anonymous = await api('GET', '/api/stats', { token: null })
+  assert.equal(anonymous.status, 401)
+  assert.deepEqual(await anonymous.json(), { error: 'unauthorized' })
+})
+
 test('GET /api/tasks lists only the token\'s user\'s tasks, filtered by status', async () => {
   const all = await (await api('GET', '/api/tasks')).json()
   assert.equal(all.tasks.length, 4)

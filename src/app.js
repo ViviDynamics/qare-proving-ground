@@ -278,6 +278,7 @@ async function api(req, res, url, { db }) {
   if (!user) return json(res, 401, { error: 'unauthorized' })
   const path = url.pathname
   if (path === '/api/me' && req.method === 'GET') return json(res, 200, { id: user.id, email: user.email, name: user.name })
+  if (path === '/api/stats' && req.method === 'GET') return json(res, 200, countTasks(db, user.id))
   if (path === '/api/tasks' && req.method === 'GET') {
     const status = url.searchParams.get('status') ?? undefined
     return json(res, 200, { tasks: listTasks(db, user.id, { status }).map(taskJson) })
