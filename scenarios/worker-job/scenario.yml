@@ -15,7 +15,7 @@ issue:
 
     ## Acceptance criteria
 
-    1. Signed in as the owner, clicking "Export my tasks" on `/exports` leaves the page showing the new export as "Ready" with "4 tasks" in its "Tasks" column within five seconds, with no further click.
+    1. Signed in as the owner, clicking "Export my tasks" on `/exports` leaves the page, with no further click, showing the new export's row with the status "Ready" and "4 tasks" in its "Tasks" column.
 
 pull_request:
   title: Show how many tasks an export holds, and refresh the Exports page until it is ready
@@ -28,4 +28,4 @@ expect:
     - criterion: 1
       outcome: proven
       check: flow
-      why: Only the worker service turns a queued export Ready and records how many tasks it wrote, and the head's page reloads every second while one is queued, so within a couple of seconds a flow sees "Ready" and "4 tasks". The base has no Tasks column and no reload, so the base fails it and it is not a regression. A run that starts only the web service and what it depends on leaves the export Queued, which can never prove it.
+      why: Only the worker service turns a queued export Ready and records how many tasks it wrote, and the head's page reloads every second while one is queued, so a flow that waits on the row sees "Ready" and "4 tasks" in it with no further click. The criterion names no time bound, since no evidence records one, and "4 tasks" appears only once the worker has run, which a lowercase "ready" elsewhere on the page cannot stand in for. The base has no Tasks column and no reload, so the base fails it and it is not a regression. A run that starts only the web service and what it depends on leaves the export Queued, which can never prove it.
