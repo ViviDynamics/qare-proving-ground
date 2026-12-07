@@ -1,0 +1,41 @@
+# A criterion whose only fitting check is a declared command that cannot run
+# in the run's command cell. The profile's shellcheck command needs the
+# shellcheck program, which the cell does not carry, so it checks nothing and
+# exits 77, the notRunExit the profile declares. That is a check that ran
+# nothing: unverified, never failed, and the execute job stays green with a
+# warning naming the criterion.
+name: ran-nothing
+about: Health reports the app's version and the smoke script checks it. One criterion is the health answer, which an http check proves; the other is that the smoke script passes shellcheck, which only the profile's shellcheck command can show, and that command runs nothing in the cell. A correct run proves the first, leaves the second unverified as a check that ran nothing, comes out blocked, and keeps execute green with a warning for it.
+branch: scenario/ran-nothing
+patch: change.patch
+
+issue:
+  title: Report the app's version on the health check
+  body: |
+    When a deploy goes wrong, nothing tells which version of Taskboard is answering. Name the version in the health answer, and have the smoke script check it.
+
+    ## Acceptance criteria
+
+    1. `GET /up` sent without an `Authorization` header answers 200 with the JSON body `{"status":"ok","version":"1.0.0"}`.
+    2. `scripts/smoke.sh` passes shellcheck with no finding.
+
+pull_request:
+  title: Report the app's version on the health check
+  body: |
+    `GET /up` now answers `{"status":"ok","version":"<version>"}`, with the version `package.json` names, and `scripts/smoke.sh` checks that the answer names it. `test/web.test.js` and QA.md follow.
+
+expect:
+  verdict: blocked
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: http
+      why: The head answers 200 with that body. The base answers {"status":"ok"} with no version, so the base fails it and it is not a regression.
+    - criterion: 2
+      outcome: unverified
+      reason: ran-nothing
+      check: command
+      why: Only shellcheck shows what shellcheck finds; reading the script does not. The profile declares a shellcheck command for it, which runs in the command cell, and the cell has no shellcheck program, so the command checks nothing and exits 77, its declared notRunExit. The check ran nothing, so the criterion is unverified, never proven or failed, and the run is blocked.
+  report:
+    - kind: ran-nothing
+      criterion: 2

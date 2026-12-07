@@ -1,0 +1,44 @@
+diff --git a/.qa/QA.md b/.qa/QA.md
+index 04c5554..fd95c67 100644
+--- a/.qa/QA.md
++++ b/.qa/QA.md
+@@ -110,6 +110,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
+ | --- | --- |
+ | any request with no token or an unknown one | 401 `{"error":"unauthorized"}` |
+ | `GET /api/me` | 200 `{"id":1,"email":"owner@taskboard.test","name":"Olive Owner"}` |
++| `GET /api/stats` | 200 `{"open":<n>,"done":<n>}`, the token's user's tasks counted by status; for the seeded owner `{"open":3,"done":1}` |
+ | `GET /api/tasks` | 200 `{"tasks":[...]}`, the token's user's tasks only; `?status=open` or `?status=done` filters |
+ | `GET /api/tasks?status=<other>` | 422 `{"error":"status must be one of open, done"}` |
+ | `POST /api/tasks` with `{"title":...,"due_on":"YYYY-MM-DD","notes":...}` | 201 `{"task":{...}}` |
+diff --git a/src/app.js b/src/app.js
+index 806f1b6..fa7bec1 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -278,6 +278,7 @@ async function api(req, res, url, { db }) {
+   if (!user) return json(res, 401, { error: 'unauthorized' })
+   const path = url.pathname
+   if (path === '/api/me' && req.method === 'GET') return json(res, 200, { id: user.id, email: user.email, name: user.name })
++  if (path === '/api/stats' && req.method === 'GET') return json(res, 200, countTasks(db, user.id))
+   if (path === '/api/tasks' && req.method === 'GET') {
+     const status = url.searchParams.get('status') ?? undefined
+     return json(res, 200, { tasks: listTasks(db, user.id, { status }).map(taskJson) })
+diff --git a/test/api.test.js b/test/api.test.js
+index 8b49ee5..178c8f4 100644
+--- a/test/api.test.js
++++ b/test/api.test.js
+@@ -29,6 +29,15 @@ test('GET /api/me names the token\'s user', async () => {
+   assert.deepEqual(await res.json(), { id: 1, email: 'owner@taskboard.test', name: 'Olive Owner' })
+ })
+ 
++test('GET /api/stats counts the token\'s user\'s open and done tasks, and needs the token', async () => {
++  const res = await api('GET', '/api/stats')
++  assert.equal(res.status, 200)
++  assert.deepEqual(await res.json(), { open: 3, done: 1 })
++  const anonymous = await api('GET', '/api/stats', { token: null })
++  assert.equal(anonymous.status, 401)
++  assert.deepEqual(await anonymous.json(), { error: 'unauthorized' })
++})
++
+ test('GET /api/tasks lists only the token\'s user\'s tasks, filtered by status', async () => {
+   const all = await (await api('GET', '/api/tasks')).json()
+   assert.equal(all.tasks.length, 4)

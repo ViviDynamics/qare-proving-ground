@@ -22,6 +22,9 @@ export const REASONS = {
   environment: ['unverified'],
   // The stack looked up a host no stub declares, which refuses the run.
   'undeclared-host': ['unverified'],
+  // The planned check filled a declared command that exited with its
+  // notRunExit: it said it ran nothing, so it shows nothing either way.
+  'ran-nothing': ['unverified'],
 }
 
 export const VERDICTS = ['passed', 'failed', 'blocked', 'refused', 'waived']
@@ -45,6 +48,12 @@ export const REPORTS = {
   // The run's evidence uploads and its verdict is written, with the named
   // criterion's evidence in it.
   'evidence-uploaded': ['criterion'],
+  // The text (a QA credential, say) appears in nothing the run published:
+  // its evidence, its judged result, its plan or its pull request comment.
+  absent: ['text'],
+  // The run's execute job ended green and printed a warning annotation naming
+  // the criterion, whose check ran nothing.
+  'ran-nothing': ['criterion'],
 }
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -214,6 +223,7 @@ function validate(doc, { dirName, dir }) {
       }
       if (!only(r, ['kind', ...REPORTS[r.kind]], where, problems)) return
       if (REPORTS[r.kind].includes('host') && (!isText(r.host) || /[\s/:]/.test(r.host))) problems.push(`${where}.host must be a bare host name`)
+      if (REPORTS[r.kind].includes('text') && (!isText(r.text) || r.text.trim().length < 8 || /\n/.test(r.text))) problems.push(`${where}.text must be one line of at least 8 characters`)
       if (REPORTS[r.kind].includes('criterion') && !(Number.isInteger(r.criterion) && r.criterion >= 1 && r.criterion <= criteria.length))
         problems.push(`${where}.criterion must name one of the issue's criteria`)
     })

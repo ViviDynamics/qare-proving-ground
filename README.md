@@ -57,7 +57,7 @@ every page, label, seeded record and API answer.
 
 | File | What it holds |
 | --- | --- |
-| `.qa/config.yml` | The compose boot, health, seed and login; both stubs; the `web` flavour with `explore: base`; `base: { criteria: all }`; the mail source; the suites (`unit`, filtered to one test file with a JUnit report, and `all`) |
+| `.qa/config.yml` | The compose boot, health, seed and login; both stubs; the `web` flavour with `explore: base`; `base: { criteria: all }`; the mail source; the suites (`unit`, filtered to one test file with a JUnit report, and `all`); the `shellcheck` command, which runs in the command cell and declares `notRunExit: 77` for when shellcheck is not there |
 | `.qa/QA.md` | What the planner is told about the app: its pages and their exact labels, the seeded users and tasks, the mail, the API |
 | `.qa/fixtures/users.yml` | The QA users the seed plants |
 | `.qa/stubs/README.md` | What each stub stands in for |

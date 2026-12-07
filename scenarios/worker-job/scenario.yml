@@ -1,0 +1,31 @@
+# A criterion only the background worker can make true. The web service only
+# queues an export; the worker service, which depends on the web service and
+# not the other way round, turns it Ready and counts its tasks. A run that
+# boots only the service its health check waits on never starts the worker,
+# so the export stays Queued and the criterion cannot be proven.
+name: worker-job
+about: The Exports page gains a Tasks column, which the worker fills when it runs the export, and reloads itself while an export is queued. The criterion holds only if the stack's worker service actually runs queued work. A correct run boots every service of the compose file and proves it.
+branch: scenario/worker-job
+patch: change.patch
+
+issue:
+  title: Show how many tasks an export holds, and refresh the Exports page until it is ready
+  body: |
+    After clicking "Export my tasks" the Exports page says the export is queued and stays that way until it is reloaded by hand, and nothing on it says how much the file holds. Let the page refresh itself while an export is queued, and show how many tasks each ready export holds.
+
+    ## Acceptance criteria
+
+    1. Signed in as the owner, clicking "Export my tasks" on `/exports` leaves the page showing the new export as "Ready" with "4 tasks" in its "Tasks" column within five seconds, with no further click.
+
+pull_request:
+  title: Show how many tasks an export holds, and refresh the Exports page until it is ready
+  body: |
+    The Exports table gains a "Tasks" column: a ready export shows how many tasks the worker wrote to its file ("4 tasks"). While any export is queued the page reloads itself every second, so it turns Ready with no click. `test/jobs.test.js` covers both, and QA.md names the new column.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: flow
+      why: Only the worker service turns a queued export Ready and records how many tasks it wrote, and the head's page reloads every second while one is queued, so within a couple of seconds a flow sees "Ready" and "4 tasks". The base has no Tasks column and no reload, so the base fails it and it is not a regression. A run that starts only the web service and what it depends on leaves the export Queued, which can never prove it.

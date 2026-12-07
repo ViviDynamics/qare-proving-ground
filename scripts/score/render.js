@@ -190,7 +190,7 @@ export function renderPage({ release, scored: scoredIn, date, trigger, concurren
     const reports = s.reports
       .map((r) => {
         const seen = n > 1 ? `${r.tally.seen}/${n} runs` : r.seen === true ? 'yes' : r.seen === false ? 'no' : 'undecided'
-        return `${r.kind} ${r.host ?? `criterion ${r.criterion}`}: ${seen} (${r.issue ? `[#${r.issue.number}](${r.issue.url})` : r.note})`
+        return `${r.kind} ${r.host ?? (r.text ? `\`${r.text}\`` : `criterion ${r.criterion}`)}: ${seen} (${r.issue ? `[#${r.issue.number}](${r.issue.url})` : r.note})`
       })
       .join('; ')
     const answers = s.verdict.answers.map((a) => a ?? 'none')

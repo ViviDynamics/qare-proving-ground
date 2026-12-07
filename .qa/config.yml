@@ -58,6 +58,18 @@ suites:
     command: "docker compose -p qare-{{run.id}} -f compose.qa.yaml exec -T web node --test test/api.test.js test/cli.test.js test/jobs.test.js test/storage.test.js test/tasks.test.js test/users.test.js test/web.test.js"
     kind: command
 
+# A command the planner may rely on (qare's docs/SPEC.md, "commands"): it runs
+# in the run's command cell, beside the checkout, not in the booted stack.
+# shellcheck needs the shellcheck program, which the cell does not carry, so
+# there it checks nothing and exits 77, its notRunExit: the run reads that as
+# a check that ran nothing (unverified), not a failure, and keeps execute
+# green with a warning naming the criterion.
+commands:
+  shellcheck:
+    run: "node scripts/qa/shellcheck.mjs {{file}}"
+    about: runs shellcheck on one shell script of the repository; exits 0 when it has no finding, 1 when it has one, and 77 when shellcheck is not installed and nothing was checked
+    notRunExit: 77
+
 # No redact rule for the QA users' passwords or tokens. They exist only in
 # QA and are written in this public repository already, and qare redacts
 # QA.md with the profile's rules before the planner reads it: a redacted

@@ -1,0 +1,74 @@
+diff --git a/.qa/QA.md b/.qa/QA.md
+index 04c5554..6a44d53 100644
+--- a/.qa/QA.md
++++ b/.qa/QA.md
+@@ -13,7 +13,8 @@ server, standing in for the storage vendor at `objects.storage.test`).
+ 
+ ## Health
+ 
+-`GET /up` answers 200 with `{"status":"ok"}` once the app is listening. The
++`GET /up` answers 200 with `{"status":"ok","version":"1.0.0"}` once the app
++is listening: the version is the one `package.json` names. The
+ app needs only its database to serve pages, sign-in and the API; the export
+ job makes the storage bucket when it first runs.
+ 
+diff --git a/scripts/smoke.sh b/scripts/smoke.sh
+index ffc262c..60f1553 100755
+--- a/scripts/smoke.sh
++++ b/scripts/smoke.sh
+@@ -10,6 +10,9 @@ fail() { echo "smoke: $*" >&2; exit 1; }
+ 
+ code=$(curl -s -o /dev/null -w '%{http_code}' "$base/up")
+ [ "$code" = 200 ] || fail "/up answered $code"
++want=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$(dirname "$0")/../package.json")
++health=$(curl -s "$base/up")
++[ "$health" = "{\"status\":\"ok\",\"version\":\"$want\"}" ] || fail "/up answered $health, not version $want"
+ 
+ code=$(curl -s -o /dev/null -w '%{http_code}' -d 'email=owner@taskboard.test&password=wrong-password' "$base/signin")
+ [ "$code" = 401 ] || fail "a wrong password answered $code, not 401"
+diff --git a/src/app.js b/src/app.js
+index 806f1b6..f16958c 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -1,12 +1,15 @@
+ // The web app: pages behind a password sign-in, and a JSON API under /api
+ // that takes a bearer token. createApp returns a plain request handler, so the
+ // tests drive it on an ephemeral port with no network beyond loopback.
++import { readFileSync } from 'node:fs'
+ import { request as httpRequest } from 'node:http'
+ import { getExport, listExports, requestExport } from './jobs.js'
+ import { countTasks, createTask, deleteTask, getTask, listTasks, updateTask, ValidationError } from './tasks.js'
+ import { authenticate, endSession, findUserByToken, sessionUser, startSession } from './users.js'
+ 
+ const COOKIE = 'taskboard_session'
++// The version health reports, read once from package.json.
++const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+ const MAX_BODY = 64 * 1024
+ 
+ export function escapeHtml(value) {
+@@ -321,7 +324,7 @@ export function createApp(deps) {
+     const path = url.pathname
+     try {
+       if (path === '/up') {
+-        return ready() ? json(res, 200, { status: 'ok' }) : json(res, 503, { status: 'starting' })
++        return ready() ? json(res, 200, { status: 'ok', version: VERSION }) : json(res, 503, { status: 'starting' })
+       }
+       if (deps.mailCatcherUrl && (path === '/mailpit' || path.startsWith('/mailpit/'))) return proxy(req, res, deps.mailCatcherUrl)
+       if (path.startsWith('/api/')) return await api(req, res, url, deps)
+diff --git a/test/web.test.js b/test/web.test.js
+index ab6676a..cd177b0 100644
+--- a/test/web.test.js
++++ b/test/web.test.js
+@@ -15,10 +15,10 @@ const post = (path, fields, cookie) => {
+   return fetch(`${stack.base}${path}`, { method: 'POST', redirect: 'manual', headers: { ...headers, ...(cookie ? { cookie } : {}) }, body })
+ }
+ 
+-test('health answers 200 with status ok', async () => {
++test('health answers 200 with status ok and the app\'s version', async () => {
+   const res = await get('/up')
+   assert.equal(res.status, 200)
+-  assert.deepEqual(await res.json(), { status: 'ok' })
++  assert.deepEqual(await res.json(), { status: 'ok', version: '1.0.0' })
+ })
+ 
+ test('the sign-in page has labelled Email and Password fields and a Sign in button', async () => {
