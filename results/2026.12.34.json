@@ -1,0 +1,259 @@
+{
+  "release": "2026.12.34",
+  "date": "2026-12-07",
+  "summary": {
+    "criteria": {
+      "total": 1,
+      "right": 1,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "falseProven": [],
+    "falseProvenRuns": 0,
+    "verdicts": {
+      "total": 1,
+      "right": 1,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "reports": {
+      "total": 1,
+      "seen": 1
+    },
+    "provenOrFailed": 1,
+    "regressions": {
+      "expected": 0,
+      "caught": 0
+    },
+    "repeats": [
+      3
+    ],
+    "answers": {
+      "total": 3,
+      "right": 3
+    },
+    "split": [],
+    "wallMs": 573000,
+    "tokens": 83518
+  },
+  "scenarios": [
+    {
+      "scenario": "binary-output",
+      "release": "2026.12.34",
+      "base": {
+        "ref": "origin/main",
+        "sha": "c462fe08e2e5709b9d4efd29bed03332684072be"
+      },
+      "branch": {
+        "name": "scenario/binary-output",
+        "sha": "e79ce447b133838d62169dc9161f6501ff43e710"
+      },
+      "issue": {
+        "number": 26,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/26"
+      },
+      "pullRequest": {
+        "number": 122,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/122",
+        "refreshed": false
+      },
+      "run": {
+        "id": 47727495975,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47727495975",
+        "conclusion": "success",
+        "attempt": 1,
+        "startedAt": "2026-12-07T01:12:36Z",
+        "completedAt": "2026-12-07T01:15:39Z"
+      },
+      "runs": [
+        {
+          "repeat": 1,
+          "pullRequest": {
+            "number": 122,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/122",
+            "refreshed": false
+          },
+          "run": {
+            "id": 47727495975,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47727495975",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-07T01:12:36Z",
+            "completedAt": "2026-12-07T01:15:39Z"
+          },
+          "wallMs": 183000,
+          "usage": {
+            "plan": {
+              "inputTokens": 14462,
+              "outputTokens": 688
+            },
+            "judge": {
+              "inputTokens": 11698,
+              "outputTokens": 839
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        },
+        {
+          "repeat": 2,
+          "pullRequest": {
+            "number": 122,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/122",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47727902706,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47727902706",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-07T01:16:08Z",
+            "completedAt": "2026-12-07T01:19:11Z"
+          },
+          "wallMs": 183000,
+          "usage": {
+            "plan": {
+              "inputTokens": 14462,
+              "outputTokens": 757
+            },
+            "judge": {
+              "inputTokens": 11866,
+              "outputTokens": 1183
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        },
+        {
+          "repeat": 3,
+          "pullRequest": {
+            "number": 122,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/122",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47728295875,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47728295875",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-07T01:19:39Z",
+            "completedAt": "2026-12-07T01:23:06Z"
+          },
+          "wallMs": 207000,
+          "usage": {
+            "plan": {
+              "inputTokens": 14462,
+              "outputTokens": 590
+            },
+            "judge": {
+              "inputTokens": 11695,
+              "outputTokens": 816
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        }
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "id": "c-dbe9a31715018704",
+          "text": "The `all` suite passes, including the new test in `test/jobs.test.js` that the Download link with `compressed=1` serves the same CSV gzip-compressed.",
+          "expect": {
+            "outcome": "proven",
+            "why": "The all suite exits 0 at the head. Its output holds the gzip bytes the new test prints, which the run must keep out of redaction's way (a note in place of the binary file) without changing the outcome."
+          },
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "not-compared",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 3,
+            "wrong": 0,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "not-compared",
+              "note": ""
+            }
+          ],
+          "note": ""
+        }
+      ],
+      "verdict": {
+        "expected": "passed",
+        "actual": "passed",
+        "score": "right",
+        "tally": {
+          "total": 3,
+          "right": 3,
+          "wrong": 0,
+          "undecided": 0
+        },
+        "answers": [
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "reports": [
+        {
+          "kind": "evidence-uploaded",
+          "criterion": 1,
+          "seen": true,
+          "note": "the evidence uploaded with 3 files for criterion 1",
+          "tally": {
+            "total": 3,
+            "seen": 3
+          }
+        }
+      ],
+      "wallMs": 573000,
+      "usage": {
+        "plan": {
+          "inputTokens": 43386,
+          "outputTokens": 2035
+        },
+        "judge": {
+          "inputTokens": 35259,
+          "outputTokens": 2838
+        }
+      },
+      "error": null
+    }
+  ]
+}
