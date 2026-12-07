@@ -1,9 +1,10 @@
 // The background job queue. The web server only enqueues; the worker
 // (src/worker.js) or the CLI (taskboard jobs:run) runs what is pending.
-// One kind of job today: export, which writes a user's tasks as CSV to object
-// storage and mails them a link.
-import { exportReadyMessage } from './mail.js'
-import { listTasks, tasksCsv } from './tasks.js'
+// Two kinds of job: export, which writes a user's tasks as CSV to object
+// storage and mails them a link, and reminder, which mails a task's owner a
+// reminder of it.
+import { exportReadyMessage, reminderMessage } from './mail.js'
+import { getTask, listTasks, tasksCsv } from './tasks.js'
 import { findUserById } from './users.js'
 
 const MAX_ATTEMPTS = 3
@@ -18,6 +19,11 @@ export function requestExport(db, userId) {
   const exportId = Number(result.lastInsertRowid)
   enqueue(db, 'export', { exportId })
   return exportId
+}
+
+/** Queue a reminder of one of the user's tasks, mailed to the user. */
+export function requestReminder(db, userId, taskId) {
+  return enqueue(db, 'reminder', { userId, taskId: Number(taskId) })
 }
 
 export function listExports(db, userId) {
@@ -42,7 +48,15 @@ async function runExport(db, { exportId }, deps) {
   await deps.sendMail(exportReadyMessage({ to: user.email, link, rows: tasks.length }))
 }
 
-const HANDLERS = { export: runExport }
+async function runReminder(db, { userId, taskId }, deps) {
+  const user = findUserById(db, userId)
+  const task = user && getTask(db, user.id, taskId)
+  // A task deleted since the reminder was asked for needs no reminder.
+  if (!task) return
+  await deps.sendMail(reminderMessage({ to: user.email, task }))
+}
+
+const HANDLERS = { export: runExport, reminder: runReminder }
 
 /**
  * Run the oldest pending job, if any. Returns what happened, so the worker
