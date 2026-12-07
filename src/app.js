@@ -64,7 +64,7 @@ function redirect(res, location, headers = {}) {
   res.end()
 }
 
-function layout({ title, user, body, flash }) {
+function layout({ title, user, body, flash, refresh }) {
   const nav = user
     ? `<nav aria-label="Main">
         <a href="/tasks">Tasks</a>
@@ -79,7 +79,7 @@ function layout({ title, user, body, flash }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} · Taskboard</title>
+${refresh ? `<meta http-equiv="refresh" content="${refresh}">\n` : ''}<title>${escapeHtml(title)} · Taskboard</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 52rem; padding: 1.5rem; color: #1f2328; background: #fff; }
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1rem; border-bottom: 1px solid #d0d7de; margin-bottom: 1.5rem; }
@@ -210,14 +210,19 @@ function exportsPage({ user, exports, flash }) {
   <td>Export ${item.id}</td>
   <td>${escapeHtml(item.created_at)}</td>
   <td>${label[item.status]}</td>
+  <td>${item.status === 'ready' ? `${item.row_count} task${item.row_count === 1 ? '' : 's'}` : ''}</td>
   <td>${item.status === 'ready' ? `<a href="/exports/${item.id}/download">Download</a>` : ''}</td>
 </tr>`,
     )
     .join('\n')
+  // While an export waits for the worker, the page reloads itself every
+  // second, so the person sees it turn Ready without reloading it by hand.
+  const waiting = exports.some((item) => item.status === 'queued')
   return layout({
     title: 'Exports',
     user,
     flash,
+    refresh: waiting ? 1 : undefined,
     body: `<h1>Exports</h1>
 <p>An export writes every task you have to a CSV file. We email you a link when it is ready.</p>
 <form method="post" action="/exports"><button type="submit">Export my tasks</button></form>
@@ -225,7 +230,7 @@ ${
   exports.length === 0
     ? '<p>No exports yet.</p>'
     : `<table>
-<thead><tr><th scope="col">Export</th><th scope="col">Requested</th><th scope="col">Status</th><th scope="col">File</th></tr></thead>
+<thead><tr><th scope="col">Export</th><th scope="col">Requested</th><th scope="col">Status</th><th scope="col">Tasks</th><th scope="col">File</th></tr></thead>
 <tbody>
 ${rows}
 </tbody>
