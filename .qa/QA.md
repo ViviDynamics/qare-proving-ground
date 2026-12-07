@@ -134,6 +134,17 @@ them only through the declared suites:
   request signing), `test/tasks.test.js` and `test/users.test.js`.
 - `all` runs every file.
 
+One declared command runs outside the stack, in the run's command cell,
+beside the checkout:
+
+- `shellcheck` (`node scripts/qa/shellcheck.mjs <file>`) runs shellcheck on
+  one shell script of the repository, such as `scripts/smoke.sh`. It exits 0
+  when the script has no finding and 1 when it has one. It needs the
+  shellcheck program: where that is not installed it checks nothing, says so,
+  and exits 77, which the profile declares as the exit by which it ran
+  nothing. It is the only check that can show what shellcheck finds in a
+  script; reading the script does not.
+
 `node bin/taskboard.js tasks:list owner@taskboard.test --status open` prints
 one line per open task, `#<id>  [open]  due <date>  <title>` (or `no due
 date`), soonest due first.

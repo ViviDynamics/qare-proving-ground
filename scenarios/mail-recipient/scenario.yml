@@ -1,0 +1,35 @@
+# A criterion about who a message goes to. The reminder's subject and body
+# name the task, never the person, and the page says only that a reminder was
+# queued, so the recipient is shown by nothing but the mail evidence: the
+# address the check waited at and the recipients the message names.
+name: mail-recipient
+about: A task's page gains an "Email me a reminder" button, and the worker mails the task's owner a reminder. One criterion is about where the message goes, which only mail evidence that names its recipient can show; the other is the page's status message. A correct run proves both.
+branch: scenario/mail-recipient
+patch: change.patch
+
+issue:
+  title: Email a reminder of a task to its owner
+  body: |
+    People want a nudge about a task in their inbox, where they will see it, without setting a due date reminder for every task. Add a button that mails the task's owner a reminder of it.
+
+    ## Acceptance criteria
+
+    1. Signed in as the owner, clicking "Email me a reminder" on the page of the task "Renew the team's domain" sends a message to `owner@taskboard.test` with the subject "Reminder: Renew the team's domain".
+    2. Signed in as the owner, clicking "Email me a reminder" on a task's page shows the status message "Reminder queued." on that task's page.
+
+pull_request:
+  title: Email a reminder of a task to its owner
+  body: |
+    Every task's page gains an "Email me a reminder" button. It queues a reminder job and shows "Reminder queued."; the worker mails the task's owner a message with the subject "Reminder: <title>" and the due date in its body. `test/jobs.test.js` covers it, and QA.md describes the button and the mail.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: mail
+      why: A flow signs in as the owner and clicks the button on the task's page; the worker mails owner@taskboard.test within seconds. The subject and body name the task, not the person, so only a mail check whose evidence names the address it waited at and the message's own recipients shows where the message went. The base has no such button, so the base fails it and it is not a regression.
+    - criterion: 2
+      outcome: proven
+      check: flow
+      why: The head's button lands back on the task's page with that status message. The base has no such button, so the base fails it and it is not a regression.

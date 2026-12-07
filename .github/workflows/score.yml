@@ -147,6 +147,9 @@ jobs:
     permissions:
       # actions: write re-runs, once, a QARE run that ended with no verdict.
       actions: write
+      # checks: read reads the QARE run's execute job's annotations, where a
+      # check that ran nothing warns (the ran-nothing report).
+      checks: read
       contents: read
       issues: read
       pull-requests: read

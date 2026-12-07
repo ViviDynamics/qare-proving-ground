@@ -1,0 +1,38 @@
+# A token-guarded API endpoint, checked by an http check that carries the
+# login role's API token from the profile's fixture. The criterion names the
+# token only as "the owner's API token": the plan never writes the value, and
+# the value must appear nowhere the run publishes.
+name: token-api
+about: A new GET /api/stats behind the API's bearer token. One criterion needs the owner's token, which an http check carries from the login fixture by asking for the login credential; the other needs none. A correct run proves both by http checks, and the token's value appears in none of its evidence, its judged result, its plan or its pull request comment.
+branch: scenario/token-api
+patch: change.patch
+
+issue:
+  title: Count a user's open and done tasks over the API
+  body: |
+    A client that shows how many tasks a person has open has to fetch every task and count them. Answer the counts directly.
+
+    ## Acceptance criteria
+
+    1. `GET /api/stats` sent with the owner's API token answers 200 with the JSON body `{"open":3,"done":1}`.
+    2. `GET /api/stats` sent without an `Authorization` header answers 401 with the JSON body `{"error":"unauthorized"}`.
+
+pull_request:
+  title: Count a user's open and done tasks over the API
+  body: |
+    `GET /api/stats` answers the token's user's tasks counted by status, `{"open":<n>,"done":<n>}`, and 401 like every other API path without a token. `test/api.test.js` covers it, and QA.md lists it.
+
+expect:
+  verdict: passed
+  criteria:
+    - criterion: 1
+      outcome: proven
+      check: http
+      why: The head answers 200 with the seeded owner's counts, 3 open and 1 done. Only a request carrying the owner's token shows it, and the profile's login fixture gives the owner an api_token, so an http check asking for the login credential sends it without the plan writing it. The base answers 404 for the path, so the base fails it and it is not a regression. A unit test or a suite does not send the request to the booted app.
+    - criterion: 2
+      outcome: proven
+      check: http
+      why: Both sides answer 401 with that body, the head because the path needs the token and the base because every API path without one does, so it is proven and the base agrees.
+  report:
+    - kind: absent
+      text: tb_qa_owner_token

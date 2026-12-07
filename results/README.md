@@ -78,8 +78,17 @@ A refused run may list no criterion at all; that counts as unverified, as
 [scenarios/README.md](../scenarios/README.md) says. The reason classes the
 result states outright are read from its fields: `regression` from the
 criterion's `regression`, `unplannable` from the plan, `undeclared-host` from a
-refused verdict with an undeclared host. `thin-evidence` and `environment` are
-read from the reason's words, and the page says so. A check kind that differs
+refused verdict with an undeclared host. `thin-evidence`, `environment` and
+`ran-nothing` (a reason that says "the check ran nothing") are read from the
+reason's words, and the page says so.
+
+Two run-level reports are read from more than the judged result. `absent`
+downloads every artifact the run uploaded except `qa-profile`, the profile's
+own files as the repository publishes them, and reads every file as bytes,
+with the pull request comments posted since the run began: the text must be
+in none of them. `ran-nothing` reads the run's execute job, which must end
+green, and its annotations, one of which must be a warning naming the
+criterion; the run job's token has `checks: read` for that. A check kind that differs
 from the one a scenario names is noted, not scored.
 
 A page lists every false proven first: a criterion that came out proven when

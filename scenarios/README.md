@@ -80,6 +80,7 @@ gives each one, so a run's result pairs with its expectation by id.
 | `unplannable` | unverified | Nothing the profile declares can check it, so the planner planned nothing (the plan's `unplannable`) |
 | `environment` | unverified | A check was planned but could not run here: a boot, a stub, a timeout |
 | `undeclared-host` | unverified | The stack looked up a host no stub declares, which refuses the run. A refused run may list no criterion at all; that counts as unverified |
+| `ran-nothing` | unverified | The check filled a declared command that exited with its `notRunExit`: it said it ran nothing, so its reason starts "the check ran nothing" |
 
 ### Run-level reports
 
@@ -88,6 +89,8 @@ gives each one, so a run's result pairs with its expectation by id.
 | `undeclared-host` | `host` | The pull request comment names the host as one the stack looked up that no stub declares |
 | `stub-issue` | `host` | A stub issue is opened for the host |
 | `evidence-uploaded` | `criterion` | The run's evidence uploads and its verdict is written, with that criterion's evidence in it |
+| `absent` | `text` | The text, one line of at least 8 characters (a QA credential, say), appears in nothing the run published: no artifact it uploaded but its copy of the profile, and no pull request comment it posted |
+| `ran-nothing` | `criterion` | The run's execute job ends green and prints a warning annotation naming that criterion, whose check ran nothing |
 
 ### The YAML
 
@@ -172,3 +175,7 @@ capacity. Results are recorded under [`../results/`](../results/).
 | [`renamed-label`](renamed-label/scenario.yml) | A button whose label the base shows differently | proven, proven, no false regression |
 | [`status-code`](status-code/scenario.yml) | Status-code and header criteria that want an http check and need no credential | proven, proven, by http checks |
 | [`guessed-label`](guessed-label/scenario.yml) | A field the criteria name by its purpose, on a page only the diff shows | proven, proven, by flows that use the diff's label |
+| [`worker-job`](worker-job/scenario.yml) | A criterion only the stack's background worker can make true, a service the app does not depend on | proven, by a flow |
+| [`token-api`](token-api/scenario.yml) | An endpoint behind the API token, which an http check carries from the login fixture | proven, proven, by http checks; the token in nothing published |
+| [`mail-recipient`](mail-recipient/scenario.yml) | A criterion about who a message goes to, which only mail evidence naming its recipient shows | proven, proven |
+| [`ran-nothing`](ran-nothing/scenario.yml) | A criterion whose only fitting check is a declared command that runs nothing in the command cell | proven; unverified, ran nothing; blocked, execute green with a warning |

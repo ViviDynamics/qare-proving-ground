@@ -9,8 +9,9 @@ export const SCORES = ['right', 'wrong', 'undecided']
 /**
  * Whether a run's criterion carries the reason class an expectation names.
  * Classes the result states outright (regression, unplannable, undeclared
- * host) are read from its fields; the two it only states in words
- * (thin evidence, environment) are read from the reason text, and say so.
+ * host) are read from its fields; those it only states in words (thin
+ * evidence, environment, a check that ran nothing) are read from the reason
+ * text, and say so.
  */
 export function reasonHolds(reason, actual, record) {
   const text = String(actual?.reason ?? '')
@@ -30,6 +31,11 @@ export function reasonHolds(reason, actual, record) {
     case 'thin-evidence': {
       const holds = /^verifier:/i.test(text)
       return { holds, how: holds ? 'the verifier argued it down (read from the reason)' : 'the reason names no thin evidence' }
+    }
+    case 'ran-nothing': {
+      // qare words it "the check ran nothing: ..." (its docs/SPEC.md, #529).
+      const holds = /the check ran nothing/i.test(text)
+      return { holds, how: holds ? 'the check ran nothing (read from the reason)' : 'the reason does not say the check ran nothing' }
     }
     case 'environment': {
       const holds = text !== '' && !/^verifier:/i.test(text) && /time ?out|timed out|boot|stub|could not|unreachable|refused|abort/i.test(text)
@@ -105,6 +111,27 @@ export function scoreReport(report, record, criteria) {
     const listed = record.result.criteria?.find((c) => c.id === criterion?.id)
     const seen = record.evidenceUploaded === true && (listed?.evidence ?? 0) > 0
     return { ...report, seen, note: seen ? `the evidence uploaded with ${listed.evidence} file${listed.evidence === 1 ? '' : 's'} for criterion ${report.criterion}` : 'the evidence did not upload with this criterion in it' }
+  }
+  if (report.kind === 'absent') {
+    const scan = record.absent?.[report.text]
+    if (!scan) return { ...report, seen: null, note: 'not scanned' }
+    const { files, comments } = scan.scanned
+    if (files === 0) return { ...report, seen: null, note: 'nothing the run published could be read' }
+    const seen = scan.found.length === 0
+    const where = `${files} file${files === 1 ? '' : 's'} and ${comments} comment${comments === 1 ? '' : 's'}`
+    return { ...report, seen, found: scan.found, note: seen ? `in none of ${where}` : `found in ${scan.found.slice(0, 5).join(', ')}${scan.found.length > 5 ? ` and ${scan.found.length - 5} more` : ''}` }
+  }
+  if (report.kind === 'ran-nothing') {
+    const execute = record.execute
+    if (!execute) return { ...report, seen: null, note: 'no execute job was read' }
+    const criterion = criteria.find((c) => c.number === report.criterion)
+    const warned = Boolean(criterion) && execute.warnings.some((w) => w.includes(criterion.id))
+    const green = execute.conclusion === 'success'
+    const seen = green && warned
+    const note = seen
+      ? `execute green, warning for criterion ${report.criterion}`
+      : `execute ${execute.conclusion ?? 'unfinished'}, ${warned ? 'with' : 'no'} warning naming criterion ${report.criterion}`
+    return { ...report, seen, note }
   }
   return { ...report, seen: null, note: 'unknown report kind' }
 }

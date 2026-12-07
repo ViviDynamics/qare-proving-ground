@@ -13,7 +13,7 @@ after(() => rmSync(temp, { recursive: true, force: true }))
 test('every scenario in the repository loads, each criterion paired with its expectation', () => {
   const { scenarios, errors } = loadScenarios(ROOT)
   assert.deepEqual(errors.map((e) => e.message), [])
-  assert.ok(scenarios.length >= 7)
+  assert.ok(scenarios.length >= 12)
   for (const s of scenarios) for (const c of s.issue.criteria) assert.ok(c.expect.outcome, `${s.name} criterion ${c.number}`)
 })
 
@@ -178,7 +178,7 @@ test('criteria and expectations must pair one to one', () => {
 test('each field is checked, and every problem is listed at once', () => {
   assert.deepEqual(problems(VALID.replace('reason: regression', 'reason: unplannable')), ['expect.criteria[1].reason unplannable cannot explain the outcome failed'])
   assert.deepEqual(problems(VALID.replace('reason: regression', 'reason: flaky')), [
-    'expect.criteria[1].reason must be one of regression, thin-evidence, unplannable, environment, undeclared-host',
+    'expect.criteria[1].reason must be one of regression, thin-evidence, unplannable, environment, undeclared-host, ran-nothing',
   ])
   assert.deepEqual(problems(VALID.replace('check: http', 'check: browser')), ['expect.criteria[0].check must be one of command, flow, visual, mail, tool, a11y, http'])
   assert.deepEqual(problems(VALID.replace('verdict: failed', 'verdict: passed')), ['expect.verdict passed needs every criterion proven'])
@@ -204,5 +204,19 @@ test('run-level expectations name a known kind and the fields it takes', () => {
   assert.deepEqual(problems(report('    - kind: undeclared-host\n      host: status.example.test\n    - kind: evidence-uploaded\n      criterion: 2\n')), [])
   assert.deepEqual(problems(report('    - kind: stub-issue\n      host: https://status.example.test/\n')), ['expect.report[0].host must be a bare host name'])
   assert.deepEqual(problems(report('    - kind: evidence-uploaded\n      criterion: 5\n')), ["expect.report[0].criterion must name one of the issue's criteria"])
-  assert.deepEqual(problems(report('    - kind: screenshot\n')), ['expect.report[0].kind must be one of undeclared-host, stub-issue, evidence-uploaded'])
+  assert.deepEqual(problems(report('    - kind: screenshot\n')), ['expect.report[0].kind must be one of undeclared-host, stub-issue, evidence-uploaded, absent, ran-nothing'])
+  assert.deepEqual(problems(report('    - kind: absent\n      text: qa_only_token_value\n    - kind: ran-nothing\n      criterion: 1\n')), [])
+  assert.deepEqual(problems(report('    - kind: absent\n      text: short\n')), ['expect.report[0].text must be one line of at least 8 characters'])
+  assert.deepEqual(problems(report('    - kind: absent\n      host: example.test\n')), [
+    'expect.report[0] has an unknown key "host" (it takes kind, text)',
+    'expect.report[0].text must be one line of at least 8 characters',
+  ])
+  assert.deepEqual(problems(report('    - kind: ran-nothing\n      criterion: 3\n')), ["expect.report[0].criterion must name one of the issue's criteria"])
+})
+
+test('a check that ran nothing explains an unverified criterion, and only that', () => {
+  const ranNothing = VALID.replace('verdict: failed', 'verdict: blocked').replace('outcome: failed\n      reason: regression', 'outcome: unverified\n      reason: ran-nothing\n      check: command')
+  assert.deepEqual(problems(ranNothing), [])
+  assert.equal(loadScenario(scenario(ranNothing)).issue.criteria[1].expect.reason, 'ran-nothing')
+  assert.deepEqual(problems(VALID.replace('reason: regression', 'reason: ran-nothing')), ['expect.criteria[1].reason ran-nothing cannot explain the outcome failed'])
 })

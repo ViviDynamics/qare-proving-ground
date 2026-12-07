@@ -7,7 +7,7 @@
 // the repeat), so the open pull request starts a fresh QARE run of its own,
 // one after another. The pull request and the issue are closed after the last
 // run: scenario branches carry planted bugs and are never merged.
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { git, recreateBranch, ROOT } from '../scenarios/branch.js'
@@ -93,6 +93,56 @@ async function waitForAttempt(run, { repo, tokens, completeMs, pollMs }) {
   }
 }
 
+/**
+ * The artifacts an `absent` report is checked against: everything the run
+ * uploaded except the profile directory, which holds the profile's own files
+ * (its fixtures among them) as the repository already publishes them.
+ */
+export const SCANNED_ARTIFACTS = (names) => [...names].filter((name) => name !== 'qa-profile').sort()
+
+/** Every file under dir, as paths relative to it. */
+function filesUnder(dir, prefix = '') {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? filesUnder(join(dir, entry.name), `${prefix}${entry.name}/`) : entry.isFile() ? [`${prefix}${entry.name}`] : [],
+  )
+}
+
+/**
+ * Where each text appears among the files and the comments: for an `absent`
+ * report, the run published it nowhere when `found` is empty. Files are read
+ * as bytes, so a text inside a binary file is found too.
+ */
+export function findTexts(texts, files, comments) {
+  const out = {}
+  for (const text of texts) {
+    const needle = Buffer.from(text, 'utf8')
+    const found = files.filter((f) => f.bytes.includes(needle)).map((f) => f.path)
+    for (const c of comments) if (String(c.body ?? '').includes(text)) found.push(`pull request comment ${c.html_url ?? c.id}`)
+    out[text] = { scanned: { files: files.length, comments: comments.length }, found }
+  }
+  return out
+}
+
+/**
+ * The QARE run's execute job: how it ended and the warning annotations it
+ * printed. A check that ran nothing keeps execute green and warns of it, one
+ * annotation per criterion, naming it. Null when the run has no execute job.
+ */
+export async function executeJob(run, { repo, tokens }) {
+  const page = await api(`repos/${repo}/actions/runs/${run.id}/attempts/${run.run_attempt ?? 1}/jobs?per_page=100`, { token: tokens.read })
+  // The pull request's own execute job ("qare / execute (no secrets)"), not
+  // the job that runs on a push to main ("qare / main execute").
+  const job = (page?.jobs ?? []).find((j) => /(^|\/ )execute\b/.test(j.name) && j.conclusion !== 'skipped')
+  if (!job) return null
+  const annotations = await list(`repos/${repo}/check-runs/${job.id}/annotations?per_page=100`, { token: tokens.read })
+  return {
+    name: job.name,
+    conclusion: job.conclusion,
+    warnings: annotations.filter((a) => a.annotation_level === 'warning').map((a) => String(a.message ?? '')),
+  }
+}
+
 function readJson(file) {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
 }
@@ -103,8 +153,14 @@ export async function collect(run, scenario, record, { repo, tokens }) {
   const names = new Set(artifacts.filter((a) => !a.expired).map((a) => a.name))
   const dir = mkdtempSync(join(tmpdir(), `score-${scenario.name}-`))
   try {
-    for (const name of ['judge-artifacts', 'plan.json']) {
-      if (names.has(name)) await gh(['run', 'download', String(run.id), '-R', repo, '-n', name, '-D', join(dir, name)], { token: tokens.read })
+    const texts = scenario.expect.report.filter((r) => r.kind === 'absent').map((r) => r.text)
+    const wanted = texts.length > 0 ? SCANNED_ARTIFACTS(names) : ['judge-artifacts', 'plan.json'].filter((name) => names.has(name))
+    for (const name of wanted) await gh(['run', 'download', String(run.id), '-R', repo, '-n', name, '-D', join(dir, name)], { token: tokens.read })
+    if (texts.length > 0) {
+      const since = encodeURIComponent(run.run_started_at)
+      const comments = record.pullRequest?.number ? await list(`repos/${repo}/issues/${record.pullRequest.number}/comments?since=${since}&per_page=100`, { token: tokens.read }) : []
+      const files = wanted.flatMap((name) => filesUnder(join(dir, name)).map((path) => ({ path: `${name}/${path}`, bytes: readFileSync(join(dir, name, path)) })))
+      record.absent = findTexts(texts, files, comments)
     }
     const judged = readJson(join(dir, 'judge-artifacts', 'judged-result.json'))
     const metrics = readJson(join(dir, 'judge-artifacts', 'metrics.json'))
@@ -140,6 +196,7 @@ export async function collect(run, scenario, record, { repo, tokens }) {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+  if (scenario.expect.report.some((r) => r.kind === 'ran-nothing')) record.execute = await executeJob(run, { repo, tokens })
   // Stub issues the run filed or touched: titled for a host, and either updated
   // since the run began or named in the refusal comment the run left on its
   // pull request. A repeat on the same pull request finds the stub issue an
@@ -189,6 +246,8 @@ function emptyRecord(scenario, release, repeat, repeats) {
     commentHosts: [],
     stubIssues: [],
     evidenceUploaded: false,
+    absent: null,
+    execute: null,
     error: null,
   }
 }

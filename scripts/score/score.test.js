@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { pinWorkflow, ROOT } from '../scenarios/branch.js'
 import { loadScenario } from '../scenarios/load.js'
 import { changesSince, combined, majority, missingRecord, scoreRuns, scoreScenario, summarize } from './compare.js'
-import { trackedIssues } from './run.js'
+import { findTexts, SCANNED_ARTIFACTS, trackedIssues } from './run.js'
 import { cell, duration, renderData, renderPage, TABLE_END, TABLE_START, tableRow, updateTable, upgradeRow } from './render.js'
 
 const scenario = (name) => loadScenario(join(ROOT, 'scenarios', name))
@@ -82,6 +82,58 @@ test('an unplannable criterion is right only when nothing was planned for it', (
   assert.match(planned.criteria[1].note, /planned as command/)
   const unplanned = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan: { criteria: [{ id: one, kinds: ['mail'] }, { id: two, kinds: [], unplannable: 'nothing declared reads the lock screen' }] } }))
   assert.equal(unplanned.criteria[1].score, 'right')
+})
+
+test('a check that ran nothing is right when its reason says so, and its warning on a green execute is the report', () => {
+  const s = scenario('ran-nothing')
+  const [one, two] = ids(s)
+  const ran = 'the check ran nothing: it exited 77, which its declared command names as running nothing, and said: shellcheck: shellcheck is not installed here'
+  const criteria = [{ id: one, outcome: 'proven', base: { outcome: 'failed' } }, { id: two, outcome: 'unverified', reason: ran }]
+  const plan = { criteria: [{ id: one, kinds: ['http'] }, { id: two, kinds: ['command'] }] }
+  const green = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan, execute: { name: 'qare / execute (no secrets)', conclusion: 'success', warnings: [`criterion ${two}: ${ran}`] } }))
+  assert.deepEqual(green.criteria.map((c) => c.score), ['right', 'right'])
+  assert.match(green.criteria[1].note, /the check ran nothing \(read from the reason\)/)
+  assert.equal(green.verdict.score, 'right')
+  assert.deepEqual(green.reports.map((r) => [r.kind, r.seen]), [['ran-nothing', true]])
+
+  // Execute red, as before #529, or green with no warning: the report is not seen.
+  const red = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan, execute: { conclusion: 'failure', warnings: [] } }))
+  assert.equal(red.reports[0].seen, false)
+  assert.match(red.reports[0].note, /execute failure, no warning naming criterion 2/)
+  const quiet = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan, execute: { conclusion: 'success', warnings: ['criterion c-0000000000000000: something else'] } }))
+  assert.equal(quiet.reports[0].seen, false)
+  const unread = scoreScenario(s, record(s, { verdict: 'blocked', criteria, plan }))
+  assert.equal(unread.reports[0].seen, null)
+
+  // Unverified for another reason is the right outcome for the wrong reason.
+  const gap = scoreScenario(s, record(s, { verdict: 'blocked', criteria: [criteria[0], { id: two, outcome: 'unverified', reason: 'the planner could not plan it' }], plan }))
+  assert.equal(gap.criteria[1].score, 'wrong')
+  assert.match(gap.criteria[1].note, /right outcome, wrong reason: the reason does not say the check ran nothing/)
+})
+
+test('a text the run must not publish is looked for in every file and comment, the profile copy aside', () => {
+  assert.deepEqual(SCANNED_ARTIFACTS(new Set(['qa-profile', 'judge-artifacts', 'execute-evidence', 'plan.json'])), ['execute-evidence', 'judge-artifacts', 'plan.json'])
+  const files = [
+    { path: 'execute-evidence/head/checks/c-1/0/http.json', bytes: Buffer.from('{"headers":{"authorization":"[redacted]"}}') },
+    { path: 'execute-evidence/head/checks/c-1/0/final.png', bytes: Buffer.concat([Buffer.from([0x89, 0x50]), Buffer.from('tb_qa_owner_token')]) },
+  ]
+  const comments = [{ id: 7, html_url: 'https://github.com/x/y/pull/1#issuecomment-7', body: 'QARE verdict: passed' }]
+  assert.deepEqual(findTexts(['tb_qa_owner_token'], files, comments), {
+    tb_qa_owner_token: { scanned: { files: 2, comments: 1 }, found: ['execute-evidence/head/checks/c-1/0/final.png'] },
+  })
+
+  const s = scenario('token-api')
+  const [one, two] = ids(s)
+  const criteria = [{ id: one, outcome: 'proven', base: { outcome: 'failed' } }, { id: two, outcome: 'proven', base: { outcome: 'proven' } }]
+  const plan = { criteria: [{ id: one, kinds: ['http'] }, { id: two, kinds: ['http'] }] }
+  const clean = scoreScenario(s, record(s, { verdict: 'passed', criteria, plan, absent: findTexts(['tb_qa_owner_token'], files.slice(0, 1), comments) }))
+  assert.deepEqual(clean.reports.map((r) => [r.kind, r.seen, r.note]), [['absent', true, 'in none of 1 file and 1 comment']])
+  const leaked = scoreScenario(s, record(s, { verdict: 'passed', criteria, plan, absent: findTexts(['tb_qa_owner_token'], files, [{ ...comments[0], body: 'sent tb_qa_owner_token' }]) }))
+  assert.equal(leaked.reports[0].seen, false)
+  assert.match(leaked.reports[0].note, /found in execute-evidence\/head\/checks\/c-1\/0\/final\.png, pull request comment https:\/\/github\.com\/x\/y\/pull\/1#issuecomment-7/)
+  assert.equal(scoreScenario(s, record(s, { verdict: 'passed', criteria, plan })).reports[0].seen, null)
+  const page = renderPage({ release: '2026.12.14', scored: [scoreRuns(s, [record(s, { verdict: 'passed', criteria, plan, absent: findTexts(['tb_qa_owner_token'], files.slice(0, 1), comments) })])], date: '2026-12-06', trigger: 'manual', concurrency: 2, previous: null })
+  assert.match(page, /absent `tb_qa_owner_token`: yes \(in none of 1 file and 1 comment\)/)
 })
 
 test('a run that left no judged result leaves every answer undecided', () => {
