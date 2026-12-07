@@ -1,0 +1,253 @@
+{
+  "release": "2026.12.36",
+  "date": "2026-12-07",
+  "summary": {
+    "criteria": {
+      "total": 1,
+      "right": 1,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "falseProven": [],
+    "falseProvenRuns": 0,
+    "verdicts": {
+      "total": 1,
+      "right": 1,
+      "wrong": 0,
+      "undecided": 0
+    },
+    "reports": {
+      "total": 0,
+      "seen": 0
+    },
+    "provenOrFailed": 1,
+    "regressions": {
+      "expected": 0,
+      "caught": 0
+    },
+    "repeats": [
+      3
+    ],
+    "answers": {
+      "total": 3,
+      "right": 2
+    },
+    "split": [
+      {
+        "scenario": "worker-job",
+        "number": 1,
+        "right": 2,
+        "of": 3
+      }
+    ],
+    "wallMs": 724000,
+    "tokens": 343232
+  },
+  "scenarios": [
+    {
+      "scenario": "worker-job",
+      "release": "2026.12.36",
+      "base": {
+        "ref": "origin/main",
+        "sha": "d7bb1912e9767f81db259592bd699bf3773887e4"
+      },
+      "branch": {
+        "name": "scenario/worker-job",
+        "sha": "cd50454b97a4eb9d08f621a47eb49e1a744a8243"
+      },
+      "issue": {
+        "number": 109,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/109"
+      },
+      "pullRequest": {
+        "number": 124,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/124",
+        "refreshed": false
+      },
+      "run": {
+        "id": 47744236245,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47744236245",
+        "conclusion": "failure",
+        "attempt": 1,
+        "startedAt": "2026-12-07T03:42:35Z",
+        "completedAt": "2026-12-07T03:46:34Z"
+      },
+      "runs": [
+        {
+          "repeat": 1,
+          "pullRequest": {
+            "number": 124,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/124",
+            "refreshed": false
+          },
+          "run": {
+            "id": 47744236245,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47744236245",
+            "conclusion": "failure",
+            "attempt": 1,
+            "startedAt": "2026-12-07T03:42:35Z",
+            "completedAt": "2026-12-07T03:46:34Z"
+          },
+          "wallMs": 239000,
+          "usage": {
+            "plan": {
+              "inputTokens": 84705,
+              "outputTokens": 4809
+            },
+            "judge": null
+          },
+          "verdict": "blocked",
+          "error": null
+        },
+        {
+          "repeat": 2,
+          "pullRequest": {
+            "number": 124,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/124",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47744719192,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47744719192",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-07T03:46:50Z",
+            "completedAt": "2026-12-07T03:50:50Z"
+          },
+          "wallMs": 240000,
+          "usage": {
+            "plan": {
+              "inputTokens": 123932,
+              "outputTokens": 4828
+            },
+            "judge": {
+              "inputTokens": 13699,
+              "outputTokens": 1255
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        },
+        {
+          "repeat": 3,
+          "pullRequest": {
+            "number": 124,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/124",
+            "refreshed": true
+          },
+          "run": {
+            "id": 47745170776,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47745170776",
+            "conclusion": "success",
+            "attempt": 1,
+            "startedAt": "2026-12-07T03:51:00Z",
+            "completedAt": "2026-12-07T03:55:05Z"
+          },
+          "wallMs": 245000,
+          "usage": {
+            "plan": {
+              "inputTokens": 88582,
+              "outputTokens": 4754
+            },
+            "judge": {
+              "inputTokens": 15531,
+              "outputTokens": 1137
+            }
+          },
+          "verdict": "passed",
+          "error": null
+        }
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "id": "c-77b6180bfe14c29e",
+          "text": "Signed in as the owner, clicking \"Export my tasks\" on `/exports` leaves the page, with no further click, showing the new export's row with the status \"Ready\" and \"4 tasks\" in its \"Tasks\" column.",
+          "expect": {
+            "outcome": "proven",
+            "check": "flow",
+            "why": "Only the worker service turns a queued export Ready and records how many tasks it wrote, and the head's page reloads every second while one is queued, so a flow that waits on the row sees \"Ready\" and \"4 tasks\" in it with no further click. The criterion names no time bound, since no evidence records one, and \"4 tasks\" appears only once the worker has run, which a lowercase \"ready\" elsewhere on the page cannot stand in for. The base has no Tasks column and no reload, so the base fails it and it is not a regression. A run that starts only the web service and what it depends on leaves the export Queued, which can never prove it."
+          },
+          "actual": {
+            "outcome": "proven",
+            "reason": "",
+            "regression": null,
+            "base": "failed",
+            "kinds": [
+              "flow"
+            ],
+            "listed": true
+          },
+          "score": "right",
+          "falseProven": false,
+          "tally": {
+            "total": 3,
+            "right": 2,
+            "wrong": 1,
+            "undecided": 0,
+            "falseProven": 0
+          },
+          "answers": [
+            {
+              "score": "wrong",
+              "falseProven": false,
+              "outcome": "unverified",
+              "reason": "action 11 failed: FlowAssertUndecidedError: 2 rows answer \"Ready\" on the page, so it does not say which",
+              "regression": null,
+              "base": "failed",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "failed",
+              "note": ""
+            },
+            {
+              "score": "right",
+              "falseProven": false,
+              "outcome": "proven",
+              "reason": "",
+              "regression": null,
+              "base": "failed",
+              "note": ""
+            }
+          ],
+          "note": ""
+        }
+      ],
+      "verdict": {
+        "expected": "passed",
+        "actual": "passed",
+        "score": "right",
+        "tally": {
+          "total": 3,
+          "right": 2,
+          "wrong": 1,
+          "undecided": 0
+        },
+        "answers": [
+          "blocked",
+          "passed",
+          "passed"
+        ]
+      },
+      "reports": [],
+      "wallMs": 724000,
+      "usage": {
+        "plan": {
+          "inputTokens": 297219,
+          "outputTokens": 14391
+        },
+        "judge": {
+          "inputTokens": 29230,
+          "outputTokens": 2392
+        }
+      },
+      "error": null
+    }
+  ]
+}
