@@ -110,6 +110,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
 | --- | --- |
 | any request with no token or an unknown one | 401 `{"error":"unauthorized"}` |
 | `GET /api/me` | 200 `{"id":1,"email":"owner@taskboard.test","name":"Olive Owner"}` |
+| `GET /api/stats` | 200 `{"open":<n>,"done":<n>}`, the token's user's tasks counted by status; for the seeded owner `{"open":3,"done":1}` |
 | `GET /api/tasks` | 200 `{"tasks":[...]}`, the token's user's tasks only; `?status=open` or `?status=done` filters |
 | `GET /api/tasks?status=<other>` | 422 `{"error":"status must be one of open, done"}` |
 | `POST /api/tasks` with `{"title":...,"due_on":"YYYY-MM-DD","notes":...}` | 201 `{"task":{...}}` |
