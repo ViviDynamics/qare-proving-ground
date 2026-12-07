@@ -24,7 +24,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { git, RELEASE, ROOT } from '../scenarios/branch.js'
 import { loadScenarios } from '../scenarios/load.js'
-import { changesSince, missingRecord, scoreRuns } from './compare.js'
+import { changesSince, missingRecord, newestPublished, scoreRuns, uncovered } from './compare.js'
 import { api, sleep, tokens as readTokens } from './github.js'
 import { renderData, renderPage, tableRow, updateTable } from './render.js'
 import { resolveBase, runOnce, runScenario } from './run.js'
@@ -97,8 +97,12 @@ async function resolveRelease(named, token) {
     if (!release || release.draft) throw new Error(`qare has no published release ${named}`)
     return named
   }
-  const latest = await api(`repos/${QARE}/releases/latest`, { token })
-  return releaseOf(latest.tag_name)
+  // The newest published release, not GitHub's latest: qare marks a release
+  // latest only after a score of it clears its release gate (qare#483).
+  const releases = await api(`repos/${QARE}/releases?per_page=100`, { token })
+  const newest = newestPublished(releases)
+  if (!newest) throw new Error('qare has no published release')
+  return releaseOf(newest)
 }
 
 function output(values) {
@@ -170,11 +174,16 @@ async function main(argv) {
     const concurrency = concurrencyOf(values.concurrency)
     const repeats = repeatsOf(values.repeats)
     const release = await resolveRelease(values.release, readTokens().read)
-    // The daily check scores a release once: not when its page is on main,
-    // nor while its score waits to merge. A manual run scores it again on purpose.
+    // The daily check scores a release once: not when a score of every
+    // scenario is on main, nor while its score waits to merge. A score of
+    // some scenarios (a manual run of a few) is not a score of the release,
+    // which qare's release gate needs (qare#483), so the daily check scores
+    // it in full. A manual run scores it again on purpose.
     let why = ''
     if (values.event !== 'workflow_dispatch') {
-      if (existsSync(join(RESULTS, `${release}.md`))) why = `qare ${release} is already scored (results/${release}.md)`
+      const file = join(RESULTS, `${release}.json`)
+      const left = existsSync(file) ? uncovered(JSON.parse(readFileSync(file, 'utf8')), scenariosOrExit().map((s) => s.name)) : null
+      if (left !== null && left.length === 0) why = `qare ${release} is already scored on every scenario (results/${release}.md)`
       else {
         const owner = REPO.split('/')[0]
         const waiting = await api(`repos/${REPO}/pulls?state=open&head=${encodeURIComponent(`${owner}:score/${release}`)}`, { token: readTokens().read })

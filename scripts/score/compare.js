@@ -290,6 +290,34 @@ export function combined(s) {
   return carried ? { ...combineRuns([one]), carried } : combineRuns([one])
 }
 
+/**
+ * qare's newest published release: the highest CalVer tag that is neither a
+ * draft nor a prerelease. Not GitHub's "latest" release, which qare marks
+ * only once a score of the release clears its release gate (qare#483): this
+ * scorer has to score a release before it can become latest.
+ */
+export function newestPublished(releases) {
+  const key = (tag) => tag.split('.').map(Number)
+  const tags = (releases ?? [])
+    .filter((r) => !r.draft && !r.prerelease && /^20[0-9]{2}\.[0-9]+\.[0-9]+$/.test(String(r.tag_name ?? '')))
+    .map((r) => r.tag_name)
+    .sort((a, b) => {
+      const [x, y] = [key(a), key(b)]
+      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]
+    })
+  return tags[0] ?? null
+}
+
+/**
+ * The scenarios a release's score (results/<release>.json) does not cover.
+ * qare's release gate clears a release only on a score of every scenario, so
+ * a score of some is not a score of the release.
+ */
+export function uncovered(score, names) {
+  const covered = new Set((score?.scenarios ?? []).map((s) => s.scenario))
+  return names.filter((name) => !covered.has(name))
+}
+
 /** Sum a release's scored scenarios. */
 export function summarize(scoredIn) {
   const scored = scoredIn.map(combined)

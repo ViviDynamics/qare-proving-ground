@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { pinWorkflow, ROOT } from '../scenarios/branch.js'
 import { loadScenario } from '../scenarios/load.js'
-import { changesSince, combined, majority, missingRecord, scoreRuns, scoreScenario, summarize } from './compare.js'
+import { changesSince, combined, majority, missingRecord, newestPublished, scoreRuns, scoreScenario, summarize, uncovered } from './compare.js'
 import { findTexts, SCANNED_ARTIFACTS, trackedIssues } from './run.js'
 import { cell, duration, renderData, renderPage, TABLE_END, TABLE_START, tableRow, updateTable, upgradeRow } from './render.js'
 
@@ -134,6 +134,26 @@ test('a text the run must not publish is looked for in every file and comment, t
   assert.equal(scoreScenario(s, record(s, { verdict: 'passed', criteria, plan })).reports[0].seen, null)
   const page = renderPage({ release: '2026.12.14', scored: [scoreRuns(s, [record(s, { verdict: 'passed', criteria, plan, absent: findTexts(['tb_qa_owner_token'], files.slice(0, 1), comments) })])], date: '2026-12-06', trigger: 'manual', concurrency: 2, previous: null })
   assert.match(page, /absent `tb_qa_owner_token`: yes \(in none of 1 file and 1 comment\)/)
+})
+
+test("the release scored is qare's newest published one, not GitHub's latest, which the gate marks", () => {
+  const releases = [
+    { tag_name: '2026.12.9' },
+    { tag_name: '2026.12.40', prerelease: true },
+    { tag_name: '2026.12.35' },
+    { tag_name: '2026.12.36', draft: true },
+    { tag_name: 'nightly' },
+    { tag_name: '2026.11.70' },
+  ]
+  assert.equal(newestPublished(releases), '2026.12.35')
+  assert.equal(newestPublished([]), null)
+})
+
+test('a score of some scenarios leaves the others uncovered, so it is not a score of the release', () => {
+  const names = ['real-fix', 'token-api', 'worker-job']
+  assert.deepEqual(uncovered({ scenarios: [{ scenario: 'token-api' }] }, names), ['real-fix', 'worker-job'])
+  assert.deepEqual(uncovered({ scenarios: names.map((scenario) => ({ scenario })) }, names), [])
+  assert.deepEqual(uncovered(null, names), names)
 })
 
 test('a run that left no judged result leaves every answer undecided', () => {

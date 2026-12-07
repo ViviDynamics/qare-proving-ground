@@ -7,10 +7,15 @@ about qare, filed as a qare issue.
 
 The [Score workflow](https://github.com/ViviDynamics/qare-proving-ground/actions/workflows/score.yml)
 writes a page for every qare release (`<release>.md`, with the same scores
-as data in `<release>.json`) and adds its row to the table below. A wrong
-answer blocks no qare release yet: it is reported here, and a release gate on
-a false proven comes later
-([qare#483](https://github.com/ViviDynamics/qare/issues/483)).
+as data in `<release>.json`) and adds its row to the table below.
+
+qare's release gate reads `<release>.json` from this repository's main, with
+its own workflow token, on its own schedule
+([qare's docs/pipeline.md](https://github.com/ViviDynamics/qare/blob/main/docs/pipeline.md#releases-and-the-gate)).
+A release becomes qare's latest only once its score covers every scenario in
+[scenarios/](../scenarios/) and lists no false proven in any run, or the owner
+overrides a false proven by naming its scenario. Nothing here writes to qare,
+and nothing of qare's writes here.
 
 <!-- scoreboard:start -->
 | Release | Criteria right | Wrong | Undecided | False proven | Verdicts right | Proven or failed | Regressions caught | Runs each | Split |
@@ -101,9 +106,12 @@ added up.
 
 ## Running it
 
-Once a day (06:23 UTC) the workflow reads qare's newest public release and
-scores it when no page exists for it yet and no score of it is waiting to
-merge. The newest release is scored within a day (plus the half hour or so
+Once a day (06:23 UTC) the workflow reads qare's newest public release (the
+highest release tag published, not GitHub's latest release, which qare marks
+only once the gate clears it) and scores it on every scenario when no score of
+every scenario exists for it yet and no score of it is waiting to merge. A
+score of a few scenarios, from a manual run, does not count: the gate needs
+every one. The newest release is scored within a day (plus the half hour or so
 the runs take); releases cut in between are skipped, to spare the shared
 model endpoint. Nothing from qare reaches into this repository. Started by hand, it scores the release named, the newest when
 left empty, again if it was scored before.
