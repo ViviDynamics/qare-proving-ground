@@ -1,7 +1,7 @@
 // The QA profile's shellcheck command (.qa/config.yml): runs shellcheck on one
 // shell script of the repository and prints what it found.
 //
-//   node scripts/qa/shellcheck.mjs scripts/smoke.sh
+//   node .qa/checks/shellcheck.mjs scripts/smoke.sh
 //
 // It exits as shellcheck does: 0 when the script has no finding, 1 when it
 // has one. Where shellcheck cannot be started (it is not installed, as in a
@@ -15,7 +15,7 @@ const NOT_RUN = 77
 
 const args = process.argv.slice(2)
 if (args.length !== 1 || args[0].startsWith('-')) {
-  console.error('usage: node scripts/qa/shellcheck.mjs <script>')
+  console.error('usage: node .qa/checks/shellcheck.mjs <script>')
   process.exit(2)
 }
 const [file] = args

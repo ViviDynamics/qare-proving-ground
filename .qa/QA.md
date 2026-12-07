@@ -137,7 +137,7 @@ them only through the declared suites:
 One declared command runs outside the stack, in the run's command cell,
 beside the checkout:
 
-- `shellcheck` (`node scripts/qa/shellcheck.mjs <file>`) runs shellcheck on
+- `shellcheck` (`node .qa/checks/shellcheck.mjs <file>`) runs shellcheck on
   one shell script of the repository, such as `scripts/smoke.sh`. It exits 0
   when the script has no finding and 1 when it has one. It needs the
   shellcheck program: where that is not installed it checks nothing, says so,

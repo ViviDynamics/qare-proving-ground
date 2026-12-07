@@ -25,7 +25,7 @@ jobs:
           node-version: '24'
       - run: npm test
       - name: The QA profile's shellcheck command on the smoke script
-        run: node scripts/qa/shellcheck.mjs scripts/smoke.sh
+        run: node .qa/checks/shellcheck.mjs scripts/smoke.sh
 
   # The scenarios (scenarios/README.md): every file validates, the loader's
   # and the scorer's own tests pass, and every scenario's patch still applies to the tree under

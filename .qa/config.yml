@@ -59,14 +59,16 @@ suites:
     kind: command
 
 # A command the planner may rely on (qare's docs/SPEC.md, "commands"): it runs
-# in the run's command cell, beside the checkout, not in the booted stack.
+# in the run's command cell, beside the checkout, not in the booted stack. Its
+# script lives in this profile directory because a command check may read only
+# the profile directory and the paths the diff touches.
 # shellcheck needs the shellcheck program, which the cell does not carry, so
 # there it checks nothing and exits 77, its notRunExit: the run reads that as
 # a check that ran nothing (unverified), not a failure, and keeps execute
 # green with a warning naming the criterion.
 commands:
   shellcheck:
-    run: "node scripts/qa/shellcheck.mjs {{file}}"
+    run: "node .qa/checks/shellcheck.mjs {{file}}"
     about: runs shellcheck on one shell script of the repository; exits 0 when it has no finding, 1 when it has one, and 77 when shellcheck is not installed and nothing was checked
     notRunExit: 77
 
