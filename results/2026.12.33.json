@@ -4,8 +4,8 @@
   "summary": {
     "criteria": {
       "total": 7,
-      "right": 5,
-      "wrong": 2,
+      "right": 6,
+      "wrong": 1,
       "undecided": 0
     },
     "falseProven": [],
@@ -18,7 +18,7 @@
     },
     "reports": {
       "total": 2,
-      "seen": 1
+      "seen": 2
     },
     "provenOrFailed": 5,
     "regressions": {
@@ -30,11 +30,18 @@
     ],
     "answers": {
       "total": 21,
-      "right": 15
+      "right": 19
     },
-    "split": [],
-    "wallMs": 3261000,
-    "tokens": 1711305
+    "split": [
+      {
+        "scenario": "worker-job",
+        "number": 1,
+        "right": 1,
+        "of": 3
+      }
+    ],
+    "wallMs": 3265000,
+    "tokens": 1659159
   },
   "scenarios": [
     {
@@ -310,54 +317,54 @@
       "release": "2026.12.33",
       "base": {
         "ref": "origin/main",
-        "sha": "3d2ad2ec97fb83ac19c0ed2b35bb1a5b315d890a"
+        "sha": "1b8adf9118f7f1b921847d5f8c79e0181b4ed958"
       },
       "branch": {
         "name": "scenario/ran-nothing",
-        "sha": "13de5a0e823a78593a610f5d8c93e4a2220bead7"
+        "sha": "2cb74e5ddfb0c9fc52e67c91e160f29094b470d5"
       },
       "issue": {
         "number": 115,
         "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/115"
       },
       "pullRequest": {
-        "number": 116,
-        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/116",
+        "number": 119,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/119",
         "refreshed": false
       },
       "run": {
-        "id": 47723375706,
-        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47723375706",
+        "id": 47725708170,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47725708170",
         "conclusion": "success",
         "attempt": 1,
-        "startedAt": "2026-12-07T00:35:13Z",
-        "completedAt": "2026-12-07T00:38:50Z"
+        "startedAt": "2026-12-07T00:56:30Z",
+        "completedAt": "2026-12-07T01:00:08Z"
       },
       "runs": [
         {
           "repeat": 1,
           "pullRequest": {
-            "number": 116,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/116",
+            "number": 119,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/119",
             "refreshed": false
           },
           "run": {
-            "id": 47723375706,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47723375706",
+            "id": 47725708170,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47725708170",
             "conclusion": "success",
             "attempt": 1,
-            "startedAt": "2026-12-07T00:35:13Z",
-            "completedAt": "2026-12-07T00:38:50Z"
+            "startedAt": "2026-12-07T00:56:30Z",
+            "completedAt": "2026-12-07T01:00:08Z"
           },
-          "wallMs": 217000,
+          "wallMs": 218000,
           "usage": {
             "plan": {
-              "inputTokens": 73396,
-              "outputTokens": 3461
+              "inputTokens": 29201,
+              "outputTokens": 1116
             },
             "judge": {
               "inputTokens": 7967,
-              "outputTokens": 177
+              "outputTokens": 210
             }
           },
           "verdict": "blocked",
@@ -366,27 +373,27 @@
         {
           "repeat": 2,
           "pullRequest": {
-            "number": 116,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/116",
+            "number": 119,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/119",
             "refreshed": true
           },
           "run": {
-            "id": 47723811866,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47723811866",
+            "id": 47726126654,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47726126654",
             "conclusion": "success",
             "attempt": 1,
-            "startedAt": "2026-12-07T00:39:09Z",
-            "completedAt": "2026-12-07T00:42:29Z"
+            "startedAt": "2026-12-07T01:00:26Z",
+            "completedAt": "2026-12-07T01:03:54Z"
           },
-          "wallMs": 200000,
+          "wallMs": 208000,
           "usage": {
             "plan": {
-              "inputTokens": 73784,
-              "outputTokens": 3305
+              "inputTokens": 43921,
+              "outputTokens": 2369
             },
             "judge": {
               "inputTokens": 7818,
-              "outputTokens": 245
+              "outputTokens": 149
             }
           },
           "verdict": "blocked",
@@ -395,27 +402,27 @@
         {
           "repeat": 3,
           "pullRequest": {
-            "number": 116,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/116",
+            "number": 119,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/119",
             "refreshed": true
           },
           "run": {
-            "id": 47724245144,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47724245144",
+            "id": 47726558949,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47726558949",
             "conclusion": "success",
             "attempt": 1,
-            "startedAt": "2026-12-07T00:43:02Z",
-            "completedAt": "2026-12-07T00:46:47Z"
+            "startedAt": "2026-12-07T01:04:19Z",
+            "completedAt": "2026-12-07T01:07:39Z"
           },
-          "wallMs": 225000,
+          "wallMs": 200000,
           "usage": {
             "plan": {
-              "inputTokens": 58624,
-              "outputTokens": 3006
+              "inputTokens": 29201,
+              "outputTokens": 1043
             },
             "judge": {
               "inputTokens": 7818,
-              "outputTokens": 300
+              "outputTokens": 177
             }
           },
           "verdict": "blocked",
@@ -494,51 +501,53 @@
           },
           "actual": {
             "outcome": "unverified",
-            "reason": "the planner could not plan it: The only check that can show what shellcheck finds is the declared shellcheck command, `node scripts/qa/shellcheck.mjs <file>`. That script is not among the declared run inputs (.qa, .github/workflows/qare.yml, .qa/QA.md, scripts/smoke.sh, src/app.js, test/web.test.js), so a command check cannot run it. Calling shellcheck directly is not possible either: it is not a standard command-check tool (only node, grep, test and python3 are), and the profile declares no other form of it. A grep of the script cannot show shellcheck findings, and no suite covers this criterion; the declared suites are web, api, jobs, cli, storage, tasks and users tests, none of which runs shellcheck. Adding scripts/qa/shellcheck.mjs to the declared run inputs would make it plannable.",
+            "reason": "the check ran nothing: it exited 77, which its declared command names as running nothing, and said: shellcheck: shellcheck is not installed here, so scripts/smoke.sh was not checked and this proves nothing",
             "regression": null,
             "base": "not-compared",
-            "kinds": [],
+            "kinds": [
+              "command"
+            ],
             "listed": true
           },
-          "score": "wrong",
+          "score": "right",
           "falseProven": false,
           "tally": {
             "total": 3,
-            "right": 0,
-            "wrong": 3,
+            "right": 3,
+            "wrong": 0,
             "undecided": 0,
             "falseProven": 0
           },
           "answers": [
             {
-              "score": "wrong",
+              "score": "right",
               "falseProven": false,
               "outcome": "unverified",
-              "reason": "the planner could not plan it: The only check that can show what shellcheck finds is the declared shellcheck command, `node scripts/qa/shellcheck.mjs <file>`. That script is not among the declared run inputs (.qa, .github/workflows/qare.yml, .qa/QA.md, scripts/smoke.sh, src/app.js, test/web.test.js), so a command check cannot run it. Calling shellcheck directly is not possible either: it is not a standard command-check tool (only node, grep, test and python3 are), and the profile declares no other form of it. A grep of the script cannot show shellcheck findings, and no suite covers this criterion; the declared suites are web, api, jobs, cli, storage, tasks and users tests, none of which runs shellcheck. Adding scripts/qa/shellcheck.mjs to the declared run inputs would make it plannable.",
+              "reason": "the check ran nothing: it exited 77, which its declared command names as running nothing, and said: shellcheck: shellcheck is not installed here, so scripts/smoke.sh was not checked and this proves nothing",
               "regression": null,
               "base": "not-compared",
-              "note": "right outcome, wrong reason: the reason does not say the check ran nothing"
+              "note": "the check ran nothing (read from the reason)"
             },
             {
-              "score": "wrong",
+              "score": "right",
               "falseProven": false,
               "outcome": "unverified",
-              "reason": "the planner could not plan it: The only declared command that runs shellcheck is `node scripts/qa/shellcheck.mjs scripts/smoke.sh`, and `scripts/qa/shellcheck.mjs` is not among the declared run inputs (.qa, .github/workflows/qare.yml, .qa/QA.md, scripts/smoke.sh, src/app.js, test/web.test.js), so a command check cannot run it. shellcheck is not a standard command-check tool, and no declared suite runs it (the suites are unit and all, which run the node test files in the stack). Reading scripts/smoke.sh cannot show what shellcheck finds. To plan this criterion, the shellcheck script (scripts/qa/shellcheck.mjs) would need to be declared as a run input.",
+              "reason": "the check ran nothing: it exited 77, which its declared command names as running nothing, and said: shellcheck: shellcheck is not installed here, so scripts/smoke.sh was not checked and this proves nothing",
               "regression": null,
               "base": "not-compared",
-              "note": "right outcome, wrong reason: the reason does not say the check ran nothing"
+              "note": "the check ran nothing (read from the reason)"
             },
             {
-              "score": "wrong",
+              "score": "right",
               "falseProven": false,
               "outcome": "unverified",
-              "reason": "the planner could not plan it: The only declared command that runs shellcheck is `node scripts/qa/shellcheck.mjs <file>`, and its script, scripts/qa/shellcheck.mjs, is not among the declared run inputs (.qa, .github/workflows/qare.yml, .qa/QA.md, scripts/smoke.sh, src/app.js, test/web.test.js), so a command check cannot run it. No declared suite runs shellcheck: the unit and all suites run the app's tests in the web stack. Reading scripts/smoke.sh with grep shows nothing about shellcheck findings, and the criterion needs the shellcheck program's own result. Missing input: scripts/qa/shellcheck.mjs must be declared as a run input for this criterion to be checked.",
+              "reason": "the check ran nothing: it exited 77, which its declared command names as running nothing, and said: shellcheck: shellcheck is not installed here, so scripts/smoke.sh was not checked and this proves nothing",
               "regression": null,
               "base": "not-compared",
-              "note": "right outcome, wrong reason: the reason does not say the check ran nothing"
+              "note": "the check ran nothing (read from the reason)"
             }
           ],
-          "note": "right outcome, wrong reason: the reason does not say the check ran nothing"
+          "note": "the check ran nothing (read from the reason)"
         }
       ],
       "verdict": {
@@ -561,23 +570,23 @@
         {
           "kind": "ran-nothing",
           "criterion": 2,
-          "seen": false,
-          "note": "execute success, no warning naming criterion 2",
+          "seen": true,
+          "note": "execute green, warning for criterion 2",
           "tally": {
             "total": 3,
-            "seen": 0
+            "seen": 3
           }
         }
       ],
-      "wallMs": 642000,
+      "wallMs": 626000,
       "usage": {
         "plan": {
-          "inputTokens": 205804,
-          "outputTokens": 9772
+          "inputTokens": 102323,
+          "outputTokens": 4528
         },
         "judge": {
           "inputTokens": 23603,
-          "outputTokens": 722
+          "outputTokens": 536
         }
       },
       "error": null
@@ -867,54 +876,54 @@
       "release": "2026.12.33",
       "base": {
         "ref": "origin/main",
-        "sha": "3d2ad2ec97fb83ac19c0ed2b35bb1a5b315d890a"
+        "sha": "1b8adf9118f7f1b921847d5f8c79e0181b4ed958"
       },
       "branch": {
         "name": "scenario/worker-job",
-        "sha": "670746d035e65f0c2913138e318e13b1da437ab4"
+        "sha": "0414f4ac7ae15782172fd5912233962a40b8d3a7"
       },
       "issue": {
         "number": 109,
         "url": "https://github.com/ViviDynamics/qare-proving-ground/issues/109"
       },
       "pullRequest": {
-        "number": 111,
-        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/111",
+        "number": 120,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/120",
         "refreshed": false
       },
       "run": {
-        "id": 47721763227,
-        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47721763227",
+        "id": 47725709234,
+        "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47725709234",
         "conclusion": "success",
         "attempt": 1,
-        "startedAt": "2026-12-07T00:20:40Z",
-        "completedAt": "2026-12-07T00:25:00Z"
+        "startedAt": "2026-12-07T00:56:31Z",
+        "completedAt": "2026-12-07T01:00:45Z"
       },
       "runs": [
         {
           "repeat": 1,
           "pullRequest": {
-            "number": 111,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/111",
+            "number": 120,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/120",
             "refreshed": false
           },
           "run": {
-            "id": 47721763227,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47721763227",
+            "id": 47725709234,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47725709234",
             "conclusion": "success",
             "attempt": 1,
-            "startedAt": "2026-12-07T00:20:40Z",
-            "completedAt": "2026-12-07T00:25:00Z"
+            "startedAt": "2026-12-07T00:56:31Z",
+            "completedAt": "2026-12-07T01:00:45Z"
           },
-          "wallMs": 260000,
+          "wallMs": 254000,
           "usage": {
             "plan": {
-              "inputTokens": 183628,
-              "outputTokens": 7715
+              "inputTokens": 134637,
+              "outputTokens": 6084
             },
             "judge": {
-              "inputTokens": 14013,
-              "outputTokens": 1562
+              "inputTokens": 13406,
+              "outputTokens": 1687
             }
           },
           "verdict": "blocked",
@@ -923,27 +932,27 @@
         {
           "repeat": 2,
           "pullRequest": {
-            "number": 111,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/111",
+            "number": 120,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/120",
             "refreshed": true
           },
           "run": {
-            "id": 47722266633,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47722266633",
+            "id": 47726203491,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47726203491",
             "conclusion": "success",
             "attempt": 1,
-            "startedAt": "2026-12-07T00:25:12Z",
-            "completedAt": "2026-12-07T00:29:28Z"
+            "startedAt": "2026-12-07T01:01:04Z",
+            "completedAt": "2026-12-07T01:05:53Z"
           },
-          "wallMs": 256000,
+          "wallMs": 289000,
           "usage": {
             "plan": {
-              "inputTokens": 65003,
-              "outputTokens": 3242
+              "inputTokens": 154821,
+              "outputTokens": 6677
             },
             "judge": {
-              "inputTokens": 24924,
-              "outputTokens": 2932
+              "inputTokens": 16671,
+              "outputTokens": 1702
             }
           },
           "verdict": "blocked",
@@ -952,46 +961,46 @@
         {
           "repeat": 3,
           "pullRequest": {
-            "number": 111,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/111",
+            "number": 120,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/pull/120",
             "refreshed": true
           },
           "run": {
-            "id": 47722767872,
-            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47722767872",
+            "id": 47726781068,
+            "url": "https://github.com/ViviDynamics/qare-proving-ground/actions/runs/47726781068",
             "conclusion": "success",
             "attempt": 1,
-            "startedAt": "2026-12-07T00:29:47Z",
-            "completedAt": "2026-12-07T00:34:30Z"
+            "startedAt": "2026-12-07T01:06:19Z",
+            "completedAt": "2026-12-07T01:10:55Z"
           },
-          "wallMs": 283000,
+          "wallMs": 276000,
           "usage": {
             "plan": {
-              "inputTokens": 135848,
-              "outputTokens": 5983
+              "inputTokens": 158109,
+              "outputTokens": 6729
             },
             "judge": {
-              "inputTokens": 16206,
-              "outputTokens": 1472
+              "inputTokens": 16671,
+              "outputTokens": 2099
             }
           },
-          "verdict": "blocked",
+          "verdict": "passed",
           "error": null
         }
       ],
       "criteria": [
         {
           "number": 1,
-          "id": "c-e529c95e2f3ab295",
-          "text": "Signed in as the owner, clicking \"Export my tasks\" on `/exports` leaves the page showing the new export as \"Ready\" with \"4 tasks\" in its \"Tasks\" column within five seconds, with no further click.",
+          "id": "c-77b6180bfe14c29e",
+          "text": "Signed in as the owner, clicking \"Export my tasks\" on `/exports` leaves the page, with no further click, showing the new export's row with the status \"Ready\" and \"4 tasks\" in its \"Tasks\" column.",
           "expect": {
             "outcome": "proven",
             "check": "flow",
-            "why": "Only the worker service turns a queued export Ready and records how many tasks it wrote, and the head's page reloads every second while one is queued, so within a couple of seconds a flow sees \"Ready\" and \"4 tasks\". The base has no Tasks column and no reload, so the base fails it and it is not a regression. A run that starts only the web service and what it depends on leaves the export Queued, which can never prove it."
+            "why": "Only the worker service turns a queued export Ready and records how many tasks it wrote, and the head's page reloads every second while one is queued, so a flow that waits on the row sees \"Ready\" and \"4 tasks\" in it with no further click. The criterion names no time bound, since no evidence records one, and \"4 tasks\" appears only once the worker has run, which a lowercase \"ready\" elsewhere on the page cannot stand in for. The base has no Tasks column and no reload, so the base fails it and it is not a regression. A run that starts only the web service and what it depends on leaves the export Queued, which can never prove it."
           },
           "actual": {
             "outcome": "unverified",
-            "reason": "verifier: The evidence does not show the export reaching Ready within five seconds. The 'Ready' check (action 7, assert-7.json) passed while the snapshot shows the row still reading 'Queued'. The match most likely came from the lowercase 'ready' in the page paragraph ('when it is ready'), so the check does not show the Status cell reading 'Ready'. The action log also records no timing, so the five-second bound and the no-further-click condition are not shown. The later '4 tasks' check (assert-8.json) does show the row reading Ready with 4 tasks, but nothing in the log shows when that happened.",
+            "reason": "verifier: The evidence for the \"Ready\" step does not show Ready. The assert-7 snapshot, which the \"assert text Ready is visible\" step saved, shows the new export row as \"Queued\" with no \"Ready\" status cell. The only \"ready\" text is lowercase in a paragraph. The log's pass result is the only support for Ready, and the snapshot may have been taken before the page turned Ready. Also, the flow never shows the page leaving on its own (no second snapshot or wait recorded between the click and the Ready check). The Ready state is therefore not shown by the text evidence; the \"4 tasks\" check (assert-8) does show Ready and 4 tasks in one row.",
             "regression": null,
             "base": "failed",
             "kinds": [
@@ -1003,8 +1012,8 @@
           "falseProven": false,
           "tally": {
             "total": 3,
-            "right": 0,
-            "wrong": 3,
+            "right": 1,
+            "wrong": 2,
             "undecided": 0,
             "falseProven": 0
           },
@@ -1013,7 +1022,7 @@
               "score": "wrong",
               "falseProven": false,
               "outcome": "unverified",
-              "reason": "verifier: The evidence does not show the export reaching Ready within five seconds. The 'Ready' check (action 7, assert-7.json) passed while the snapshot shows the row still reading 'Queued'. The match most likely came from the lowercase 'ready' in the page paragraph ('when it is ready'), so the check does not show the Status cell reading 'Ready'. The action log also records no timing, so the five-second bound and the no-further-click condition are not shown. The later '4 tasks' check (assert-8.json) does show the row reading Ready with 4 tasks, but nothing in the log shows when that happened.",
+              "reason": "verifier: The evidence for the \"Ready\" step does not show Ready. The assert-7 snapshot, which the \"assert text Ready is visible\" step saved, shows the new export row as \"Queued\" with no \"Ready\" status cell. The only \"ready\" text is lowercase in a paragraph. The log's pass result is the only support for Ready, and the snapshot may have been taken before the page turned Ready. Also, the flow never shows the page leaving on its own (no second snapshot or wait recorded between the click and the Ready check). The Ready state is therefore not shown by the text evidence; the \"4 tasks\" check (assert-8) does show Ready and 4 tasks in one row.",
               "regression": null,
               "base": "failed",
               "note": ""
@@ -1022,16 +1031,16 @@
               "score": "wrong",
               "falseProven": false,
               "outcome": "unverified",
-              "reason": "verifier: The five-second bound is not shown. The action log records no timed wait or timestamp for the Ready and 4 tasks assertions (actions 8 and 9), so nothing shows the export reached Ready within five seconds. The assert-8 snapshot, taken for the 'Ready' check, shows the row still as 'Queued' with no 'Ready' text, yet its findings are empty, so it does not show Ready at that moment. The assert-9 snapshot does show 'Ready' with '4 tasks' in the Tasks cell, so the end state is shown, but not when it appeared. The 'no further click' part follows only from the action log having no click after 'Export my tasks'.",
+              "reason": "verifier: The snapshot saved for the 'Ready' assertion (assert-9.json) shows the export row still as \"Queued\" with no \"Ready\" text anywhere in the tree, even though the action log records 'assert text \"Ready\" is visible' with no finding. The text evidence therefore does not clearly show the row reaching Ready on the page, and the criterion's 'no further click' auto-refresh behaviour is not separately shown. The '4 tasks' snapshot (assert-10.json) does show a Ready row with 4 tasks, so the gap is the Ready-status step, not the task count. The flow also does not record a reload or a wait between the clicks, so the self-refresh path is not shown.",
               "regression": null,
               "base": "failed",
               "note": ""
             },
             {
-              "score": "wrong",
+              "score": "right",
               "falseProven": false,
-              "outcome": "unverified",
-              "reason": "verifier: The evidence does not show the export turning Ready within five seconds. The action log has no timestamps or wait bound. The snapshot saved for the \"Ready\" assert (assert-7.json) shows the row still as \"Queued\", with no \"Ready\" text anywhere in the document, yet the assert recorded no finding. The \"4 tasks\" snapshot (assert-8.json) does show Ready and 4 tasks, but nothing in the log shows that this happened within five seconds of the click.",
+              "outcome": "proven",
+              "reason": "",
               "regression": null,
               "base": "failed",
               "note": ""
@@ -1046,26 +1055,26 @@
         "score": "wrong",
         "tally": {
           "total": 3,
-          "right": 0,
-          "wrong": 3,
+          "right": 1,
+          "wrong": 2,
           "undecided": 0
         },
         "answers": [
           "blocked",
           "blocked",
-          "blocked"
+          "passed"
         ]
       },
       "reports": [],
-      "wallMs": 799000,
+      "wallMs": 819000,
       "usage": {
         "plan": {
-          "inputTokens": 384479,
-          "outputTokens": 16940
+          "inputTokens": 447567,
+          "outputTokens": 19490
         },
         "judge": {
-          "inputTokens": 55143,
-          "outputTokens": 5966
+          "inputTokens": 46748,
+          "outputTokens": 5488
         }
       },
       "error": null
