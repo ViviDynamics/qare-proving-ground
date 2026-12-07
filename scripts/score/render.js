@@ -128,7 +128,7 @@ export function renderPage({ release, scored: scoredIn, date, trigger, concurren
     `Every scenario run through the full pull request pipeline pinned to [qare ${release}](${QARE}/releases/tag/${release}), on ${date}${bases.length > 0 ? `, with main at ${bases.join(', ')}` : ''}. ${trigger ? `Started ${trigger}. ` : ''}At most ${concurrency} QARE run${concurrency === 1 ? '' : 's'} went at once.${each} Written by the scorer, \`scripts/score\` ([results/README.md](README.md)).`,
     '',
     ...carriedNote(scoredIn),
-    `Expectations are what a correct QARE does ([scenarios/README.md](../scenarios/README.md)). A wrong answer blocks no qare release yet: it is reported here, and a release gate on a false proven comes later ([qare#483](${QARE}/issues/483)).`,
+    `Expectations are what a correct QARE does ([scenarios/README.md](../scenarios/README.md)). A false proven in any run keeps qare from publishing the release as its latest until the owner overrides it, naming the scenario ([qare's release gate](${QARE}/blob/main/docs/pipeline.md#releases-and-the-gate)); a score that leaves out a scenario clears nothing.`,
     '',
     '## Score',
     '',
