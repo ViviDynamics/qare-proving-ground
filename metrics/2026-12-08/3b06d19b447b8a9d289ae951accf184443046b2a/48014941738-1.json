@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-08T08:00:52.771Z",
+  "runId": "pr-149",
+  "startedAt": "2026-12-08T07:59:00.727Z",
+  "finishedAt": "2026-12-08T08:00:23.451Z",
+  "wallMs": 82724,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a device and a notification client that the profile does not declare: the owner's phone, its lock screen and its push notification preview. The profile declares only the app, the worker, the mail catcher at smtp.mailer.test and the object store, and no phone, lock-screen or push client. The mail check reads the message the catcher holds, not what a phone shows on its lock screen, so no declared check can observe the preview. Pull request runs could check the message body, which the jobs test already covers, but not the phone's preview."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.47",
+  "model": {
+    "plan": {
+      "inputTokens": 165567,
+      "outputTokens": 6993
+    },
+    "judge": {
+      "inputTokens": 10351,
+      "outputTokens": 651
+    }
+  },
+  "context": {
+    "pr": 149
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-08T07:56:17Z",
+      "completedAt": "2026-12-08T07:56:42Z",
+      "wallMs": 25000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-08T07:56:45Z",
+      "completedAt": "2026-12-08T07:58:37Z",
+      "wallMs": 112000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-08T07:58:39Z",
+      "completedAt": "2026-12-08T08:00:30Z",
+      "wallMs": 111000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-08T08:00:32Z",
+      "completedAt": "2026-12-08T08:00:55Z",
+      "wallMs": 23000
+    }
+  ]
+}
