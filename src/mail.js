@@ -58,6 +58,14 @@ export function sendMail({ host, port, from }, { to, subject, text }) {
   })
 }
 
+export function reminderMessage({ to, task }) {
+  return {
+    to,
+    subject: `Reminder: ${task.title}`,
+    text: [task.due_on ? `${task.title} is due on ${task.due_on}.` : `${task.title} has no due date.`, '', 'Taskboard'].join('\n'),
+  }
+}
+
 export function exportReadyMessage({ to, link, rows }) {
   return {
     to,
