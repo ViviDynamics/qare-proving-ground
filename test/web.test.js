@@ -51,6 +51,13 @@ test('signing in lands on Your tasks, which lists the seeded tasks and their cou
   assert.doesNotMatch(html, /Review the onboarding checklist/, 'another user\'s task is not listed')
 })
 
+test('the Title sort link lists the tasks in title order', async () => {
+  const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
+  const html = await (await get('/tasks?sort=title', cookie)).text()
+  const titles = [...html.matchAll(/<td><a href="\/tasks\/\d+">([^<]+)<\/a><\/td>/g)].map((m) => m[1])
+  assert.deepEqual(titles, ['Book the room for the planning day', 'Order new laptop chargers', 'Renew the team&#39;s domain', 'Write the release notes'])
+})
+
 test('a page that needs a user sends a visitor to sign in and back', async () => {
   const res = await get('/exports')
   assert.equal(res.status, 303)
