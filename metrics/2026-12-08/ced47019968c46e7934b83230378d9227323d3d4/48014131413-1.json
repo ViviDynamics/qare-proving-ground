@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-08T07:55:14.512Z",
+  "runId": "pr-149",
+  "startedAt": "2026-12-08T07:53:17.442Z",
+  "finishedAt": "2026-12-08T07:54:40.564Z",
+  "wallMs": 83122,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a notification on the owner's phone and its lock-screen preview. The profile declares no phone, mobile client, push-notification service or lock screen. The only declared mail source is the mail catcher at /mailpit, which shows the message text, not what a phone previews. A pull request run cannot reach a device, so nothing declared can show the preview."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.47",
+  "model": {
+    "plan": {
+      "inputTokens": 129695,
+      "outputTokens": 5339
+    },
+    "judge": {
+      "inputTokens": 10724,
+      "outputTokens": 675
+    }
+  },
+  "context": {
+    "pr": 149
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-08T07:50:39Z",
+      "completedAt": "2026-12-08T07:51:04Z",
+      "wallMs": 25000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-08T07:51:07Z",
+      "completedAt": "2026-12-08T07:52:36Z",
+      "wallMs": 89000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-08T07:52:38Z",
+      "completedAt": "2026-12-08T07:54:47Z",
+      "wallMs": 129000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-08T07:54:50Z",
+      "completedAt": "2026-12-08T07:55:18Z",
+      "wallMs": 28000
+    }
+  ]
+}
