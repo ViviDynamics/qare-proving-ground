@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-09T07:41:05.294Z",
+  "runId": "pr-159",
+  "startedAt": "2026-12-09T07:40:15.916Z",
+  "finishedAt": "2026-12-09T07:40:35.096Z",
+  "wallMs": 19180,
+  "verdict": "passed",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-f65beaba10107d4a",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-01a0d2676842152c",
+        "outcome": "proven"
+      }
+    ],
+    "counts": {
+      "proven": 2
+    }
+  },
+  "qareVersion": "2026.12.49",
+  "model": {
+    "plan": {
+      "inputTokens": 30165,
+      "outputTokens": 1038
+    },
+    "judge": {
+      "inputTokens": 20029,
+      "outputTokens": 567
+    }
+  },
+  "context": {
+    "pr": 159
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-09T07:38:23Z",
+      "completedAt": "2026-12-09T07:38:44Z",
+      "wallMs": 21000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-09T07:38:46Z",
+      "completedAt": "2026-12-09T07:39:46Z",
+      "wallMs": 60000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-09T07:39:49Z",
+      "completedAt": "2026-12-09T07:40:41Z",
+      "wallMs": 52000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-09T07:40:43Z",
+      "completedAt": "2026-12-09T07:41:08Z",
+      "wallMs": 25000
+    }
+  ]
+}
