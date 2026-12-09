@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-09T08:03:58.123Z",
+  "runId": "pr-162",
+  "startedAt": "2026-12-09T08:02:02.386Z",
+  "finishedAt": "2026-12-09T08:03:25.280Z",
+  "wallMs": 82894,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a phone, its lock screen and the notification it shows. The profile declares no phone, device, push-notification or lock-screen client: the declared services are the app, the worker, the mail catcher (mailpit) and the object store. No declared check can read what a notification previews on a device. The nearest declared evidence is the export mail body, which the change makes begin with \"Hello <name>,\" (src/mail.js, test/jobs.test.js). A mail check on that body would show the text of the message, not what the owner's phone previews, so it is not planned as a proof of this criterion."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.49",
+  "model": {
+    "plan": {
+      "inputTokens": 188681,
+      "outputTokens": 7096
+    },
+    "judge": {
+      "inputTokens": 10351,
+      "outputTokens": 652
+    }
+  },
+  "context": {
+    "pr": 162
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-09T07:59:23Z",
+      "completedAt": "2026-12-09T07:59:40Z",
+      "wallMs": 17000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-09T07:59:43Z",
+      "completedAt": "2026-12-09T08:01:37Z",
+      "wallMs": 114000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-09T08:01:40Z",
+      "completedAt": "2026-12-09T08:03:33Z",
+      "wallMs": 113000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-09T08:03:35Z",
+      "completedAt": "2026-12-09T08:04:01Z",
+      "wallMs": 26000
+    }
+  ]
+}
