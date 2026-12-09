@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-09T07:58:19.582Z",
+  "runId": "pr-162",
+  "startedAt": "2026-12-09T07:56:17.213Z",
+  "finishedAt": "2026-12-09T07:57:42.225Z",
+  "wallMs": 85012,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a lock-screen notification on the owner's phone. The profile declares no phone, lock-screen or push-notification client. The only declared mail source is the mail catcher, which holds the email's text and shows no device notification or what a lock screen previews. Nothing this plan declares can observe the notification, so the criterion cannot be planned."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.49",
+  "model": {
+    "plan": {
+      "inputTokens": 218092,
+      "outputTokens": 8879
+    },
+    "judge": {
+      "inputTokens": 11456,
+      "outputTokens": 947
+    }
+  },
+  "context": {
+    "pr": 162
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-09T07:53:47Z",
+      "completedAt": "2026-12-09T07:54:05Z",
+      "wallMs": 18000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-09T07:54:07Z",
+      "completedAt": "2026-12-09T07:55:53Z",
+      "wallMs": 106000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-09T07:55:55Z",
+      "completedAt": "2026-12-09T07:57:48Z",
+      "wallMs": 113000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-09T07:57:50Z",
+      "completedAt": "2026-12-09T07:58:24Z",
+      "wallMs": 34000
+    }
+  ]
+}
