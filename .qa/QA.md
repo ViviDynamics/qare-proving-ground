@@ -83,8 +83,8 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
 ## Mail
 
 The worker sends one message per finished export, to the user's own email,
-with the subject "Your task export is ready" and a body that says "Your export
-of <n> tasks is ready." and gives the download link. The seeded owner has 4
+with the subject "Your task export is ready" and a body that opens "Hello <name>,",
+then says "Your export of <n> tasks is ready." and gives the download link. The seeded owner has 4
 tasks. Mail is read from the catcher, which the app serves under `/mailpit` on
 the run's port.
 
