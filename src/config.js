@@ -24,5 +24,7 @@ export function loadConfig(env = process.env) {
     // run reads the mail this stack sent on the app's own port.
     mailCatcherUrl: env.MAIL_CATCHER_URL ?? '',
     workerIntervalMs: Number(env.WORKER_INTERVAL_MS ?? 1000),
+    // The uptime service's ping URL; no heartbeat when it is empty.
+    heartbeatUrl: env.HEARTBEAT_URL ?? '',
   }
 }
