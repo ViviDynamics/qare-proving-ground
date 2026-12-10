@@ -27,6 +27,12 @@ test('tasks:list --status open prints only the open tasks, soonest due first', a
   )
 })
 
+test('tasks:list --status done prints only the done tasks', async () => {
+  const { code, out } = await stack.cli('tasks:list', 'owner@taskboard.test', '--status', 'done')
+  assert.equal(code, 0)
+  assert.equal(out, '#4  [done]  no due date  Book the room for the planning day\n')
+})
+
 test('tasks:list without a status prints every task, done ones included', async () => {
   const { out } = await stack.cli('tasks:list', 'owner@taskboard.test')
   assert.equal(out.trim().split('\n').length, 4)
