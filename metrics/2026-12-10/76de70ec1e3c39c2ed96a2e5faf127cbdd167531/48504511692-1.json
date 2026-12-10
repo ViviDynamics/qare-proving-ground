@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-10T08:30:58.576Z",
+  "runId": "pr-175",
+  "startedAt": "2026-12-10T08:29:07.402Z",
+  "finishedAt": "2026-12-10T08:30:29.208Z",
+  "wallMs": 81806,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about the owner's phone and its lock-screen notification preview. The profile declares no phone, notification or push client, so no check here can observe what the lock screen shows. The export mail's text does contain the greeting (src/mail.js), but that is the message body, not the notification preview the criterion asks about."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.52",
+  "model": {
+    "plan": {
+      "inputTokens": 121974,
+      "outputTokens": 4835
+    },
+    "judge": {
+      "inputTokens": 10725,
+      "outputTokens": 661
+    }
+  },
+  "context": {
+    "pr": 175
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-10T08:25:47Z",
+      "completedAt": "2026-12-10T08:26:10Z",
+      "wallMs": 23000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-10T08:26:12Z",
+      "completedAt": "2026-12-10T08:27:42Z",
+      "wallMs": 90000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-10T08:27:44Z",
+      "completedAt": "2026-12-10T08:30:35Z",
+      "wallMs": 171000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-10T08:30:37Z",
+      "completedAt": "2026-12-10T08:31:01Z",
+      "wallMs": 24000
+    }
+  ]
+}
