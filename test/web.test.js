@@ -29,6 +29,23 @@ test('the sign-in page has labelled Email and Password fields and a Sign in butt
   assert.match(html, /<button type="submit">Sign in<\/button>/)
 })
 
+test('the reset page asks for one labelled Email field and no password, linked from sign-in', async () => {
+  assert.match(await (await get('/signin')).text(), /<a href="\/forgot-password">Forgot your password\?<\/a>/)
+  const html = await (await get('/forgot-password')).text()
+  assert.match(html, /<h1>Reset your password<\/h1>/)
+  assert.match(html, /<label for="email">Email<\/label>/)
+  assert.doesNotMatch(html, /type="password"/)
+  assert.match(html, /<button type="submit">Send reset link<\/button>/)
+})
+
+test('sending a reset link answers the same for any address', async () => {
+  for (const email of ['owner@taskboard.test', 'nobody@taskboard.test']) {
+    const res = await post('/forgot-password', { email })
+    assert.equal(res.status, 200)
+    assert.match(await res.text(), /If that address has an account, we have sent it a reset link\./)
+  }
+})
+
 test('a wrong password stays on the sign-in page with an error and sets no session', async () => {
   const res = await post('/signin', { email: 'owner@taskboard.test', password: 'not-the-password' })
   assert.equal(res.status, 401)

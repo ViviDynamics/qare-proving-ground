@@ -51,6 +51,12 @@ sign-in page (status 401) and shows the alert "Email or password is
 incorrect." Any page that needs a user sends a visitor to
 `/signin?next=<path>`, and signing in from there returns to that path.
 
+Under the form, the link "Forgot your password?" opens `/forgot-password`,
+heading "Reset your password", which needs no sign-in: the textbox labelled
+"Email" and the button "Send reset link". Sending shows the status message
+"If that address has an account, we have sent it a reset link." for any
+address. No mail is sent yet.
+
 Once signed in, every page's header has the links "Tasks", "Exports" and
 "Account", the button "Sign out", and the text "Signed in as <email>".
 
