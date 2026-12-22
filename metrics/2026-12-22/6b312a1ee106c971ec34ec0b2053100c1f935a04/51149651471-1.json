@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-22T19:36:09.409Z",
+  "runId": "pr-188",
+  "startedAt": "2026-12-22T19:34:14.280Z",
+  "finishedAt": "2026-12-22T19:35:36.317Z",
+  "wallMs": 82037,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a phone and its lock-screen notification, which is a device and a push-notification client the profile does not declare. The run's stack has a mail catcher (mailpit) and no phone, lock screen or notification service, so nothing here can observe what the owner's device previews. The mail check can show the message text begins with \"Hello Olive Owner,\", but that is not the lock-screen preview the criterion asks for, so it is not planned as a proof."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.53",
+  "model": {
+    "plan": {
+      "inputTokens": 110943,
+      "outputTokens": 4221
+    },
+    "judge": {
+      "inputTokens": 10352,
+      "outputTokens": 595
+    }
+  },
+  "context": {
+    "pr": 188
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-22T19:30:34Z",
+      "completedAt": "2026-12-22T19:30:57Z",
+      "wallMs": 23000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-22T19:31:03Z",
+      "completedAt": "2026-12-22T19:32:29Z",
+      "wallMs": 86000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-22T19:32:37Z",
+      "completedAt": "2026-12-22T19:35:44Z",
+      "wallMs": 187000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-22T19:35:51Z",
+      "completedAt": "2026-12-22T19:36:12Z",
+      "wallMs": 21000
+    }
+  ]
+}
