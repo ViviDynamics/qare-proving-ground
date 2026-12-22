@@ -70,7 +70,7 @@ function layout({ title, user, body, flash }) {
         <a href="/tasks">Tasks</a>
         <a href="/exports">Exports</a>
         <a href="/account">Account</a>
-        <form method="post" action="/signout" class="inline"><button type="submit">Sign out</button></form>
+        <form method="post" action="/signout" class="inline"><button type="submit">Log out</button></form>
       </nav>
       <p class="who">Signed in as ${escapeHtml(user.email)}</p>`
     : ''
