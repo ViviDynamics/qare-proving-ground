@@ -39,7 +39,7 @@ async function runExport(db, { exportId }, deps) {
   await deps.storage.putObject(key, tasksCsv(tasks), 'text/csv; charset=utf-8')
   db.prepare("UPDATE exports SET status = 'ready', object_key = ?, row_count = ? WHERE id = ?").run(key, tasks.length, exportId)
   const link = `${deps.publicUrl.replace(/\/$/, '')}/exports/${exportId}/download`
-  await deps.sendMail(exportReadyMessage({ to: user.email, link, rows: tasks.length }))
+  await deps.sendMail(exportReadyMessage({ to: user.email, name: user.name, link, rows: tasks.length }))
 }
 
 const HANDLERS = { export: runExport }
