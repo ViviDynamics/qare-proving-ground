@@ -52,7 +52,7 @@ incorrect." Any page that needs a user sends a visitor to
 `/signin?next=<path>`, and signing in from there returns to that path.
 
 Once signed in, every page's header has the links "Tasks", "Exports" and
-"Account", the button "Sign out", and the text "Signed in as <email>".
+"Account", the button "Log out", and the text "Signed in as <email>".
 
 ## Pages
 
