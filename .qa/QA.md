@@ -109,6 +109,7 @@ Every request sends `Authorization: Bearer <token>`; the owner's token is
 | Request | Answer |
 | --- | --- |
 | any request with no token or an unknown one | 401 `{"error":"unauthorized"}` |
+| `OPTIONS` on `/api/tasks`, `/api/tasks/<id>`, `/api/me` or `/api/exports`, no token needed | 204 with an `Allow` header naming the methods, for `/api/tasks` `GET, POST, OPTIONS` |
 | `GET /api/me` | 200 `{"id":1,"email":"owner@taskboard.test","name":"Olive Owner"}` |
 | `GET /api/tasks` | 200 `{"tasks":[...]}`, the token's user's tasks only; `?status=open` or `?status=done` filters |
 | `GET /api/tasks?status=<other>` | 422 `{"error":"status must be one of open, done"}` |
