@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-24T08:28:34.066Z",
+  "runId": "pr-214",
+  "startedAt": "2026-12-24T08:26:28.991Z",
+  "finishedAt": "2026-12-24T08:27:50.825Z",
+  "wallMs": 81834,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about how a notification renders on a physical phone's lock screen. The profile declares no phone, device, lock-screen or push-notification client, so no check can observe it. The declared mail catcher (mailpit) only holds the message text. The declared unit suite is named here as the one that bears on this, because it has a filter: test/jobs.test.js asserts the message body begins \"Hello Olive Owner,\" through the stack's SMTP catcher. None of its tests covers the lock-screen preview on the owner's phone, so it cannot show this criterion. Only real hardware with a real mail client shows it. (marked \"ci\", which its words do not name, so it counts as a gap)"
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.59",
+  "model": {
+    "plan": {
+      "inputTokens": 136786,
+      "outputTokens": 5501
+    },
+    "judge": {
+      "inputTokens": 10828,
+      "outputTokens": 530
+    }
+  },
+  "context": {
+    "pr": 214
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-24T08:22:44Z",
+      "completedAt": "2026-12-24T08:23:04Z",
+      "wallMs": 20000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-24T08:23:11Z",
+      "completedAt": "2026-12-24T08:24:42Z",
+      "wallMs": 91000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-24T08:24:49Z",
+      "completedAt": "2026-12-24T08:27:59Z",
+      "wallMs": 190000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-24T08:28:16Z",
+      "completedAt": "2026-12-24T08:28:36Z",
+      "wallMs": 20000
+    }
+  ]
+}
