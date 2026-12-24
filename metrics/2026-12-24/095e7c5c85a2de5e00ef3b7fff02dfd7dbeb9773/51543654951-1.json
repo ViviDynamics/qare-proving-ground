@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-24T08:21:28.786Z",
+  "runId": "pr-214",
+  "startedAt": "2026-12-24T08:19:40.603Z",
+  "finishedAt": "2026-12-24T08:21:00.097Z",
+  "wallMs": 79494,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a phone, its lock screen and a push notification that shows the mail's preview. The profile declares no phone, lock-screen or push-notification client, so no check here can observe what the owner's device displays. The export mail's text is checkable in a pull request run (the unit suite test/jobs.test.js asserts the body starts with \"Hello Olive Owner,\"), but that shows the message text, not the notification preview on a device, so it is not planned as proof of this criterion."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.59",
+  "model": {
+    "plan": {
+      "inputTokens": 95379,
+      "outputTokens": 3818
+    },
+    "judge": {
+      "inputTokens": 8214,
+      "outputTokens": 417
+    }
+  },
+  "context": {
+    "pr": 214
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-24T08:16:06Z",
+      "completedAt": "2026-12-24T08:16:29Z",
+      "wallMs": 23000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-24T08:16:35Z",
+      "completedAt": "2026-12-24T08:18:10Z",
+      "wallMs": 95000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-24T08:18:15Z",
+      "completedAt": "2026-12-24T08:21:05Z",
+      "wallMs": 170000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-24T08:21:12Z",
+      "completedAt": "2026-12-24T08:21:31Z",
+      "wallMs": 19000
+    }
+  ]
+}
