@@ -36,10 +36,12 @@ test('the Exports page queues an export, and once the job ran its Download link 
   const page = await (await fetch(`${stack.base}${queued.headers.get('location')}`, { headers: { cookie } })).text()
   assert.match(page, /Export queued\. We will email you when it is ready\./)
   assert.match(page, /<td>Queued<\/td>/)
+  assert.match(page, /<meta http-equiv="refresh" content="1">/, 'a queued export reloads the page')
 
   await drainJobs(stack.db, stack.jobDeps)
   const ready = await (await fetch(`${stack.base}/exports`, { headers: { cookie } })).text()
-  assert.match(ready, /<td>Ready<\/td>/)
+  assert.match(ready, /<td>Ready<\/td>\s*<td>1 task<\/td>/)
+  assert.doesNotMatch(ready, /http-equiv="refresh"/, 'nothing queued, so the page stays put')
   const link = /href="(\/exports\/\d+\/download)"/.exec(ready)[1]
   const download = await fetch(`${stack.base}${link}`, { headers: { cookie } })
   assert.equal(download.status, 200)
