@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-24T08:15:05.127Z",
+  "runId": "pr-214",
+  "startedAt": "2026-12-24T08:12:58.752Z",
+  "finishedAt": "2026-12-24T08:14:16.495Z",
+  "wallMs": 77743,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a phone's lock-screen notification preview for the export mail. The profile declares no phone, device, push-notification service or notification client. The run's mail check reads the catcher's message, not what a device shows on its lock screen, so no declared check observes the preview."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.59",
+  "model": {
+    "plan": {
+      "inputTokens": 187054,
+      "outputTokens": 7494
+    },
+    "judge": {
+      "inputTokens": 8233,
+      "outputTokens": 429
+    }
+  },
+  "context": {
+    "pr": 214
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-24T08:09:09Z",
+      "completedAt": "2026-12-24T08:09:31Z",
+      "wallMs": 22000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-24T08:09:38Z",
+      "completedAt": "2026-12-24T08:11:10Z",
+      "wallMs": 92000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-24T08:11:21Z",
+      "completedAt": "2026-12-24T08:14:25Z",
+      "wallMs": 184000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-24T08:14:40Z",
+      "completedAt": "2026-12-24T08:15:08Z",
+      "wallMs": 28000
+    }
+  ]
+}
