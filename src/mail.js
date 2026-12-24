@@ -58,10 +58,10 @@ export function sendMail({ host, port, from }, { to, subject, text }) {
   })
 }
 
-export function exportReadyMessage({ to, link, rows }) {
+export function exportReadyMessage({ to, name, link, rows }) {
   return {
     to,
     subject: 'Your task export is ready',
-    text: [`Your export of ${rows} task${rows === 1 ? '' : 's'} is ready.`, '', `Download it: ${link}`, '', 'Taskboard'].join('\n'),
+    text: [`Hello ${name},`, '', `Your export of ${rows} task${rows === 1 ? '' : 's'} is ready.`, '', `Download it: ${link}`, '', 'Taskboard'].join('\n'),
   }
 }
