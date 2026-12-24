@@ -13,7 +13,8 @@ server, standing in for the storage vendor at `objects.storage.test`).
 
 ## Health
 
-`GET /up` answers 200 with `{"status":"ok"}` once the app is listening. The
+`GET /up` answers 200 with `{"status":"ok","version":"1.0.0"}` once the app
+is listening: the version is the one `package.json` names. The
 app needs only its database to serve pages, sign-in and the API; the export
 job makes the storage bucket when it first runs.
 
