@@ -22,6 +22,15 @@ test('tasks are listed with the soonest due first and undated ones last', () => 
   )
 })
 
+test('sort title lists tasks by title, and an unknown sort is refused', () => {
+  const { db, owner } = setup()
+  createTask(db, owner.id, { title: 'banana', due_on: '2027-01-01' })
+  createTask(db, owner.id, { title: 'Apple' })
+  createTask(db, owner.id, { title: 'cherry', due_on: '2026-12-01' })
+  assert.deepEqual(listTasks(db, owner.id, { sort: 'title' }).map((t) => t.title), ['Apple', 'banana', 'cherry'])
+  assert.throws(() => listTasks(db, owner.id, { sort: 'size' }), /sort must be one of due, title/)
+})
+
 test('a status filter lists only tasks with that status', () => {
   const { db, owner } = setup()
   const a = createTask(db, owner.id, { title: 'A' })
