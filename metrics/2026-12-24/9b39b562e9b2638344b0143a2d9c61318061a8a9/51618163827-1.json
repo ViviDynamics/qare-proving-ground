@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-24T15:53:02.419Z",
+  "runId": "pr-228",
+  "startedAt": "2026-12-24T15:51:45.700Z",
+  "finishedAt": "2026-12-24T15:52:15.836Z",
+  "wallMs": 30136,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-77b6180bfe14c29e",
+        "outcome": "unverified",
+        "reason": "verifier: The action log shows the click on \"Export my tasks\" (action 6), then the page landing at /exports?flash=..., then two text assertions (\"Ready\", then \"4 tasks\") with no wait or reload in between. Nothing in the text evidence shows the page reloaded itself: the log has no refresh step, and the snapshots do not show the page's meta refresh tag. The log also does not show the export was still Queued when the page first rendered, so the Ready row could have been there at redirect time if the worker ran inline. The criterion's claim that the page turns Ready with no further click is therefore not shown by this flow. The check also does not assert the \"Tasks\" column header, which the criterion implies by naming the column. The trace is excluded from the published evidence, so it cannot close the gap."
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.64",
+  "model": {
+    "plan": {
+      "inputTokens": 214104,
+      "outputTokens": 9441
+    },
+    "judge": {
+      "inputTokens": 12546,
+      "outputTokens": 1583
+    }
+  },
+  "context": {
+    "pr": 228
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-24T15:48:03Z",
+      "completedAt": "2026-12-24T15:48:22Z",
+      "wallMs": 19000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-24T15:48:28Z",
+      "completedAt": "2026-12-24T15:50:08Z",
+      "wallMs": 100000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-24T15:50:21Z",
+      "completedAt": "2026-12-24T15:52:21Z",
+      "wallMs": 120000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-24T15:52:28Z",
+      "completedAt": "2026-12-24T15:53:06Z",
+      "wallMs": 38000
+    }
+  ]
+}
