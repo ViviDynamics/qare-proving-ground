@@ -23,6 +23,15 @@ test('a request without a token answers 401 with error unauthorized', async () =
   assert.equal((await api('GET', '/api/tasks', { token: 'tb_not_a_token' })).status, 401)
 })
 
+test('every API route answers 401 without a token, writes included', async () => {
+  for (const [method, path] of [['GET', '/api/me'], ['POST', '/api/tasks'], ['PATCH', '/api/tasks/1'], ['DELETE', '/api/tasks/1'], ['POST', '/api/exports']]) {
+    const res = await api(method, path, { token: null, body: method === 'GET' || method === 'DELETE' ? undefined : {} })
+    assert.equal(res.status, 401, `${method} ${path}`)
+    assert.deepEqual(await res.json(), { error: 'unauthorized' })
+  }
+  assert.equal(stack.db.prepare('SELECT COUNT(*) AS n FROM exports').get().n, 0, 'no export was queued')
+})
+
 test('GET /api/me names the token\'s user', async () => {
   const res = await api('GET', '/api/me')
   assert.equal(res.status, 200)
