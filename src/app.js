@@ -123,6 +123,20 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
   <label for="password">Password</label>
   <input id="password" name="password" type="password" autocomplete="current-password" required>
   <button type="submit">Sign in</button>
+</form>
+<p><a href="/forgot-password">Forgot your password?</a></p>`,
+  })
+}
+
+function forgotPasswordPage({ sent = false } = {}) {
+  return layout({
+    title: 'Reset your password',
+    body: `<h1>Reset your password</h1>
+${sent ? '<p class="flash" role="status">If that address has an account, we have sent it a reset link.</p>' : ''}
+<form method="post" action="/forgot-password">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="username" required>
+  <button type="submit">Send reset link</button>
 </form>`,
   })
 }
@@ -339,6 +353,13 @@ export function createApp(deps) {
         if (!signedIn) return send(res, 401, signinPage({ error: 'Email or password is incorrect.', email: form.email, next: form.next }))
         const id = startSession(db, signedIn.id)
         return redirect(res, safeNext(form.next), { 'set-cookie': `${COOKIE}=${id}; Path=/; HttpOnly; SameSite=Lax` })
+      }
+      if (path === '/forgot-password' && req.method === 'GET') return send(res, 200, forgotPasswordPage())
+      if (path === '/forgot-password' && req.method === 'POST') {
+        // The same answer for any address, so the page tells nobody which ones
+        // have an account. The reset mail itself comes in a later change.
+        await readForm(req)
+        return send(res, 200, forgotPasswordPage({ sent: true }))
       }
       if (path === '/signout' && req.method === 'POST') {
         endSession(db, sessionId)
