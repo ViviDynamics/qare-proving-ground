@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-26T17:47:00.398Z",
+  "runId": "pr-253",
+  "startedAt": "2026-12-26T17:45:00.057Z",
+  "finishedAt": "2026-12-26T17:46:22.341Z",
+  "wallMs": 82284,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about what a phone's lock screen shows for a push notification. The profile declares no phone, lock screen, push service or mobile client, so no check here can observe it. The declared unit suite (test/jobs.test.js, filter path) is the one suite that touches this mail, but none of its tests covers a phone's lock-screen notification: its assertions read the message text the mailer produces, not what a device displays. Only a real phone with the owner's account, on hardware, can show the preview. (marked \"ci\", which its words do not name, so it counts as a gap)"
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.67",
+  "model": {
+    "plan": {
+      "inputTokens": 79097,
+      "outputTokens": 3495
+    },
+    "judge": {
+      "inputTokens": 10930,
+      "outputTokens": 617
+    }
+  },
+  "context": {
+    "pr": 253
+  },
+  "jobs": [
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-26T17:41:49Z",
+      "completedAt": "2026-12-26T17:43:16Z",
+      "wallMs": 87000
+    },
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-26T17:39:37Z",
+      "completedAt": "2026-12-26T17:40:12Z",
+      "wallMs": 35000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-26T17:43:23Z",
+      "completedAt": "2026-12-26T17:46:31Z",
+      "wallMs": 188000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-26T17:46:38Z",
+      "completedAt": "2026-12-26T17:47:03Z",
+      "wallMs": 25000
+    }
+  ]
+}
