@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-26T07:54:51.462Z",
+  "runId": "pr-238",
+  "startedAt": "2026-12-26T07:54:26.056Z",
+  "finishedAt": "2026-12-26T07:54:26.060Z",
+  "wallMs": 4,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-e22fa4763ef7748d",
+        "outcome": "unverified",
+        "reason": "the VM boundary (execute-vm: block) could not start: the image public.ecr.aws/docker/library/node:24.23-alpine, which head service web (Dockerfile), FROM public.ecr.aws/docker/library/node:24.23-alpine needs, could not be pulled on the runner, and the VM has no registry to pull it from: Error response from daemon: error from registry: Data limit exceeded "
+      },
+      {
+        "id": "c-2f8ceea784400b1c",
+        "outcome": "unverified",
+        "reason": "the VM boundary (execute-vm: block) could not start: the image public.ecr.aws/docker/library/node:24.23-alpine, which head service web (Dockerfile), FROM public.ecr.aws/docker/library/node:24.23-alpine needs, could not be pulled on the runner, and the VM has no registry to pull it from: Error response from daemon: error from registry: Data limit exceeded "
+      }
+    ],
+    "counts": {
+      "unverified": 2
+    }
+  },
+  "qareVersion": "2026.12.66",
+  "model": {
+    "plan": {
+      "inputTokens": 30237,
+      "outputTokens": 1025
+    }
+  },
+  "context": {
+    "pr": 238
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-26T07:51:53Z",
+      "completedAt": "2026-12-26T07:52:12Z",
+      "wallMs": 19000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-26T07:52:17Z",
+      "completedAt": "2026-12-26T07:53:21Z",
+      "wallMs": 64000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-26T07:53:28Z",
+      "completedAt": "2026-12-26T07:54:32Z",
+      "wallMs": 64000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-26T07:54:38Z",
+      "completedAt": "2026-12-26T07:54:53Z",
+      "wallMs": 15000
+    }
+  ]
+}
