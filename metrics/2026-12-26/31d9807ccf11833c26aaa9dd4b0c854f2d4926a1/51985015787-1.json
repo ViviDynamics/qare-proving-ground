@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-26T17:53:54.646Z",
+  "runId": "pr-254",
+  "startedAt": "2026-12-26T17:51:53.554Z",
+  "finishedAt": "2026-12-26T17:53:10.262Z",
+  "wallMs": 76708,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-77b6180bfe14c29e",
+        "outcome": "unverified",
+        "reason": "action 5 failed: TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('main').getByRole('button', { name: 'Export my tasks', exact: true })\n; the locator repair was refused: no element with role button and name Export my tasks sits in the snapshot the page holds now"
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.67",
+  "model": {
+    "plan": {
+      "inputTokens": 52167,
+      "outputTokens": 3080
+    }
+  },
+  "context": {
+    "pr": 254
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-26T17:48:24Z",
+      "completedAt": "2026-12-26T17:48:44Z",
+      "wallMs": 20000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-26T17:48:52Z",
+      "completedAt": "2026-12-26T17:50:04Z",
+      "wallMs": 72000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-26T17:50:20Z",
+      "completedAt": "2026-12-26T17:53:19Z",
+      "wallMs": 179000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-26T17:53:33Z",
+      "completedAt": "2026-12-26T17:53:58Z",
+      "wallMs": 25000
+    }
+  ]
+}
