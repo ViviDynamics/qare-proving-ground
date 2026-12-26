@@ -75,9 +75,13 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
   does not exist, is "Page not found" (status 404).
 - `/exports`, heading "Exports". The button "Export my tasks" queues an export
   and shows "Export queued. We will email you when it is ready." The table
+  has the columns "Export", "Requested", "Status", "Tasks" and "File". It
   lists each export as "Export <n>" with the status "Queued", then "Ready"
-  once the worker ran it (within a few seconds), with a "Download" link that
-  serves the CSV (`id,title,status,due_on,notes`, one row per task).
+  once the worker ran it (within a few seconds), with how many tasks it holds
+  in "Tasks" (for the seeded owner "4 tasks") and a "Download" link that
+  serves the CSV (`id,title,status,due_on,notes`, one row per task). While an
+  export is queued the page reloads itself every second, so it turns Ready
+  with no click.
 - `/account`, heading "Account": the user's name, email, and API token.
 
 ## Mail
