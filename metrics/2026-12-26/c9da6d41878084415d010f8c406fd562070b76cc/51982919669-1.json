@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-26T17:33:51.296Z",
+  "runId": "pr-252",
+  "startedAt": "2026-12-26T17:33:23.907Z",
+  "finishedAt": "2026-12-26T17:33:23.911Z",
+  "wallMs": 4,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-6bfaa790ee1ab8c8",
+        "outcome": "unverified",
+        "reason": "the VM boundary (execute-vm: block) could not start: the image public.ecr.aws/docker/library/node:24.23-alpine, which head service web (Dockerfile), FROM public.ecr.aws/docker/library/node:24.23-alpine needs, could not be pulled on the runner, and the VM has no registry to pull it from: Error response from daemon: error from registry: Data limit exceeded "
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.67",
+  "model": {
+    "plan": {
+      "inputTokens": 15731,
+      "outputTokens": 872
+    }
+  },
+  "context": {
+    "pr": 252
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-26T17:30:55Z",
+      "completedAt": "2026-12-26T17:31:16Z",
+      "wallMs": 21000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-26T17:31:21Z",
+      "completedAt": "2026-12-26T17:32:28Z",
+      "wallMs": 67000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-26T17:32:34Z",
+      "completedAt": "2026-12-26T17:33:29Z",
+      "wallMs": 55000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-26T17:33:34Z",
+      "completedAt": "2026-12-26T17:33:54Z",
+      "wallMs": 20000
+    }
+  ]
+}
