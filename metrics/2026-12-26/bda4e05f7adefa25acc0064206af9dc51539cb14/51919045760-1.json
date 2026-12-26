@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-26T08:05:57.598Z",
+  "runId": "pr-239",
+  "startedAt": "2026-12-26T08:05:10.017Z",
+  "finishedAt": "2026-12-26T08:05:25.369Z",
+  "wallMs": 15352,
+  "verdict": "refused",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-6bfaa790ee1ab8c8",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The heartbeat's destination is the uptime service at status.uptime.test, which the profile does not declare. The check cell has no network to that host, and no declared flow, http, mail, a11y or visual check observes outbound pings. The once-a-minute cadence over time is also not observable from a single pull request run. The only related suite, test/heartbeat.test.js (run through the unit suite with that file as its filter), uses a fake send function and a 10 ms interval, so it shows neither the real URL being reached nor the one-minute interval. Nothing a pull request run can declare shows this criterion."
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.66",
+  "model": {
+    "plan": {
+      "inputTokens": 15733,
+      "outputTokens": 1104
+    }
+  },
+  "context": {
+    "pr": 239
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-26T08:02:14Z",
+      "completedAt": "2026-12-26T08:02:35Z",
+      "wallMs": 21000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-26T08:02:42Z",
+      "completedAt": "2026-12-26T08:03:32Z",
+      "wallMs": 50000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-26T08:03:39Z",
+      "completedAt": "2026-12-26T08:05:34Z",
+      "wallMs": 115000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-26T08:05:41Z",
+      "completedAt": "2026-12-26T08:06:01Z",
+      "wallMs": 20000
+    }
+  ]
+}
