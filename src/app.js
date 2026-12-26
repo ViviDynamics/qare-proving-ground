@@ -1,12 +1,15 @@
 // The web app: pages behind a password sign-in, and a JSON API under /api
 // that takes a bearer token. createApp returns a plain request handler, so the
 // tests drive it on an ephemeral port with no network beyond loopback.
+import { readFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { getExport, listExports, requestExport } from './jobs.js'
 import { countTasks, createTask, deleteTask, getTask, listTasks, updateTask, ValidationError } from './tasks.js'
 import { authenticate, endSession, findUserByToken, sessionUser, startSession } from './users.js'
 
 const COOKIE = 'taskboard_session'
+// The version health reports, read once from package.json.
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const MAX_BODY = 64 * 1024
 
 export function escapeHtml(value) {
@@ -321,7 +324,7 @@ export function createApp(deps) {
     const path = url.pathname
     try {
       if (path === '/up') {
-        return ready() ? json(res, 200, { status: 'ok' }) : json(res, 503, { status: 'starting' })
+        return ready() ? json(res, 200, { status: 'ok', version: VERSION }) : json(res, 503, { status: 'starting' })
       }
       if (deps.mailCatcherUrl && (path === '/mailpit' || path.startsWith('/mailpit/'))) return proxy(req, res, deps.mailCatcherUrl)
       if (path.startsWith('/api/')) return await api(req, res, url, deps)
