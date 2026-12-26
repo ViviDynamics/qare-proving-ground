@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-26T18:01:50.815Z",
+  "runId": "pr-253",
+  "startedAt": "2026-12-26T17:59:40.399Z",
+  "finishedAt": "2026-12-26T18:01:02.372Z",
+  "wallMs": 81973,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a phone's lock-screen notification preview. The profile declares no phone, device, notification client or push service. The declared mail catcher (mailpit) shows the message body, and the body's greeting is a different thing from what the owner's lock screen previews, so a mail check would not show this criterion. The class is \"gap\" and not \"ci\": no hosted runner or hardware is what is missing here. What is missing is a declared device or notification client that reads the lock screen."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.67",
+  "model": {
+    "plan": {
+      "inputTokens": 80464,
+      "outputTokens": 3871
+    },
+    "judge": {
+      "inputTokens": 10930,
+      "outputTokens": 601
+    }
+  },
+  "context": {
+    "pr": 253
+  },
+  "jobs": [
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-26T17:57:06Z",
+      "completedAt": "2026-12-26T17:58:21Z",
+      "wallMs": 75000
+    },
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-26T17:55:05Z",
+      "completedAt": "2026-12-26T17:55:30Z",
+      "wallMs": 25000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-26T17:58:28Z",
+      "completedAt": "2026-12-26T18:01:07Z",
+      "wallMs": 159000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-26T18:01:26Z",
+      "completedAt": "2026-12-26T18:01:55Z",
+      "wallMs": 29000
+    }
+  ]
+}
