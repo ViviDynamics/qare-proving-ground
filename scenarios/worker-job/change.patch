@@ -1,20 +1,19 @@
 diff --git a/.qa/QA.md b/.qa/QA.md
-index 04c5554..f4b7faa 100644
+index e5fd516..7f66aaf 100644
 --- a/.qa/QA.md
 +++ b/.qa/QA.md
-@@ -75,9 +75,13 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
-   does not exist, is "Page not found" (status 404).
- - `/exports`, heading "Exports". The button "Export my tasks" queues an export
-   and shows "Export queued. We will email you when it is ready." The table
-+  has the columns "Export", "Requested", "Status", "Tasks" and "File". It
-   lists each export as "Export <n>" with the status "Queued", then "Ready"
--  once the worker ran it (within a few seconds), with a "Download" link that
--  serves the CSV (`id,title,status,due_on,notes`, one row per task).
-+  once the worker ran it (within a few seconds), with how many tasks it holds
-+  in "Tasks" (for the seeded owner "4 tasks") and a "Download" link that
-+  serves the CSV (`id,title,status,due_on,notes`, one row per task). While an
-+  export is queued the page reloads itself every second, so it turns Ready
-+  with no click.
+@@ -77,9 +77,11 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
+   and shows "Export queued. We will email you when it is ready."
+   A fresh seed shows "No exports yet." with no table or column headings.
+   "Tasks" in the header is a navigation link. Click "Export my tasks" before
+-  looking for a row. The table then lists each export as "Export <n>" with
+-  the status "Queued", then "Ready" when the worker finishes. The "Download"
+-  link that serves the CSV (`id,title,status,due_on,notes`, one row per task).
++  looking for a row. The table then shows "Export", "Requested", "Status",
++  "Tasks" and "File". Wait for the new "Export <n>" row to show "Ready" and the task
++  count ("4 tasks" for the seeded owner) together. The page reloads itself
++  every second while queued. No further click or manual reload is needed.
++  "Download" serves the CSV (`id,title,status,due_on,notes`, one row per task).
  - `/account`, heading "Account": the user's name, email, and API token.
  
  ## Mail
@@ -70,12 +69,12 @@ index 806f1b6..80d2d62 100644
  ${rows}
  </tbody>
 diff --git a/test/jobs.test.js b/test/jobs.test.js
-index 93b0c00..cdf8dd2 100644
+index cd49ad0..b2e0ca0 100644
 --- a/test/jobs.test.js
 +++ b/test/jobs.test.js
-@@ -36,10 +36,12 @@ test('the Exports page queues an export, and once the job ran its Download link
-   const page = await (await fetch(`${stack.base}${queued.headers.get('location')}`, { headers: { cookie } })).text()
-   assert.match(page, /Export queued\. We will email you when it is ready\./)
+@@ -42,10 +42,12 @@ test('the Exports page queues an export, and once the job ran its Download link
+   assert.doesNotMatch(page, /No exports yet\./)
+   assert.match(page, /<td>Export \d+<\/td>/)
    assert.match(page, /<td>Queued<\/td>/)
 +  assert.match(page, /<meta http-equiv="refresh" content="1">/, 'a queued export reloads the page')
  

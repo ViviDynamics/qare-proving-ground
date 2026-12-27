@@ -31,10 +31,16 @@ test('an export writes the user\'s tasks as CSV to storage and mails them a down
 
 test('the Exports page queues an export, and once the job ran its Download link serves the CSV', async () => {
   const cookie = await signIn(stack.base, 'member@taskboard.test', 'member-password-1')
+  const empty = await (await fetch(`${stack.base}/exports`, { headers: { cookie } })).text()
+  assert.match(empty, /No exports yet\./)
+  assert.doesNotMatch(empty, /<table|http-equiv="refresh"/)
+  assert.match(empty, /<button type="submit">Export my tasks<\/button>/)
   const { body, ...headers } = form({})
   const queued = await fetch(`${stack.base}/exports`, { method: 'POST', redirect: 'manual', headers: { ...headers, cookie }, body })
   const page = await (await fetch(`${stack.base}${queued.headers.get('location')}`, { headers: { cookie } })).text()
   assert.match(page, /Export queued\. We will email you when it is ready\./)
+  assert.doesNotMatch(page, /No exports yet\./)
+  assert.match(page, /<td>Export \d+<\/td>/)
   assert.match(page, /<td>Queued<\/td>/)
 
   await drainJobs(stack.db, stack.jobDeps)
