@@ -127,12 +127,13 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ''}
   })
 }
 
-function tasksPage({ user, tasks, counts, status, flash }) {
+function tasksPage({ user, tasks, counts, status, sort, flash }) {
   const filter = (label, value) => {
     const href = value ? `/tasks?status=${value}` : '/tasks'
     const current = (status ?? '') === (value ?? '')
     return `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`
   }
+  const order = (label, value) => `<a href="/tasks?sort=${value}"${sort === value ? ' aria-current="true"' : ''}>${label}</a>`
   const rows = tasks
     .map(
       (task) => `<tr>
@@ -149,6 +150,7 @@ function tasksPage({ user, tasks, counts, status, flash }) {
     body: `<h1>Your tasks</h1>
 <p class="summary">${counts.open} open, ${counts.done} done</p>
 <p class="filters">Show: ${filter('All', '')} ${filter('Open', 'open')} ${filter('Done', 'done')}</p>
+<p class="filters">Sort: ${order('Due date', 'due')} ${order('Title', 'title')}</p>
 <p><a href="/tasks/new">New task</a></p>
 ${
   tasks.length === 0
@@ -356,7 +358,8 @@ export function createApp(deps) {
       if (path === '/tasks' && req.method === 'GET') {
         const raw = url.searchParams.get('status')
         const status = raw === 'open' || raw === 'done' ? raw : undefined
-        return send(res, 200, tasksPage({ user, tasks: listTasks(db, user.id, { status }), counts: countTasks(db, user.id), status, flash }))
+        const sort = url.searchParams.get('sort') === 'due' ? 'due' : 'title'
+        return send(res, 200, tasksPage({ user, tasks: listTasks(db, user.id, { status, sort }), counts: countTasks(db, user.id), status, sort, flash }))
       }
       if (path === '/tasks/new' && req.method === 'GET') return send(res, 200, newTaskPage({ user }))
       if (path === '/tasks' && req.method === 'POST') {
