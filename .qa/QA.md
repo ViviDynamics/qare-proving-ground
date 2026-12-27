@@ -70,7 +70,9 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
 - `/tasks/<id>`, the task's title as the heading, then "Status", "Due" and
   "Notes". An open task has the button "Mark as done", which leaves the page
   showing "Task marked as done." and the status "Done"; a done task has the
-  button "Reopen" ("Task reopened."). The button "Delete task" deletes it and
+  button "Reopen" ("Task reopened."). The button "Email me a reminder" queues
+  a reminder mail and shows "Reminder queued." (see "Mail"). The button
+  "Delete task" deletes it and
   returns to `/tasks` with "Task deleted." Another user's task, or one that
   does not exist, is "Page not found" (status 404).
 - `/exports`, heading "Exports". The button "Export my tasks" queues an export
@@ -87,6 +89,11 @@ with the subject "Your task export is ready" and a body that says "Your export
 of <n> tasks is ready." and gives the download link. The seeded owner has 4
 tasks. Mail is read from the catcher, which the app serves under `/mailpit` on
 the run's port.
+
+The worker also sends a reminder when a task's "Email me a reminder" button
+is clicked: one message to the task's owner, with the subject
+"Reminder: <title>" and a body that says "<title> is due on <date>." (or
+"<title> has no due date.").
 
 The app sends only to the signed-in user's own address, and there is no form
 that takes another one, so the run's minted address (`{{run.mail_address}}`)

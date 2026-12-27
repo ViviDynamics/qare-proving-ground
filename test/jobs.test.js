@@ -50,6 +50,25 @@ test('the Exports page queues an export, and once the job ran its Download link 
   assert.equal((await fetch(`${stack.base}${link}`, { headers: { cookie: owner } })).status, 404, 'another user cannot download it')
 })
 
+test('Email me a reminder on a task\'s page mails the task\'s owner a reminder of it', async () => {
+  const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
+  const page = await (await fetch(`${stack.base}/tasks/1`, { headers: { cookie } })).text()
+  assert.match(page, /<button type="submit">Email me a reminder<\/button>/)
+  const { body, ...headers } = form({})
+  const queued = await fetch(`${stack.base}/tasks/1/remind`, { method: 'POST', redirect: 'manual', headers: { ...headers, cookie }, body })
+  assert.equal(queued.headers.get('location'), '/tasks/1?flash=Reminder%20queued.')
+
+  await drainJobs(stack.db, stack.jobDeps)
+  const message = stack.smtp.messages.at(-1)
+  assert.equal(message.to, 'owner@taskboard.test')
+  assert.equal(message.subject, "Reminder: Renew the team's domain")
+  assert.match(message.text, /Renew the team's domain is due on 2026-12-15\./)
+
+  const member = await signIn(stack.base, 'member@taskboard.test', 'member-password-1')
+  const refused = await fetch(`${stack.base}/tasks/1/remind`, { method: 'POST', redirect: 'manual', headers: { ...headers, cookie: member }, body })
+  assert.equal(refused.status, 404, 'another user cannot ask for a reminder of it')
+})
+
 test('an export makes the storage bucket when it does not exist yet', async () => {
   stack.s3.buckets.clear()
   const owner = findUserByEmail(stack.db, 'owner@taskboard.test')
