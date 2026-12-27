@@ -36,6 +36,7 @@ services:
     environment:
       <<: *app-env
       MAIL_CATCHER_URL: http://mailpit:8025
+      HEARTBEAT_URL: https://status.uptime.test/ping
     volumes:
       - data:/data
     depends_on:
