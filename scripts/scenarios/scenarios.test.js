@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -9,6 +9,13 @@ import { parseYaml, YamlError } from './yaml.js'
 const ROOT = join(import.meta.dirname, '../../scenarios')
 const temp = mkdtempSync(join(tmpdir(), 'scenarios-test-'))
 after(() => rmSync(temp, { recursive: true, force: true }))
+
+test('scoring builds the official Node image by digest from the Google mirror', () => {
+  const dockerfile = readFileSync(join(ROOT, '../Dockerfile'), 'utf8')
+  const image = 'mirror.gcr.io/library/node:24.23-alpine'
+  const digest = 'sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54'
+  assert.deepEqual(dockerfile.match(/^\s*FROM[ \t]+.+$/gim), [`FROM ${image}@${digest}`])
+})
 
 test('every scenario in the repository loads, each criterion paired with its expectation', () => {
   const { scenarios, errors } = loadScenarios(ROOT)

@@ -74,10 +74,12 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
   returns to `/tasks` with "Task deleted." Another user's task, or one that
   does not exist, is "Page not found" (status 404).
 - `/exports`, heading "Exports". The button "Export my tasks" queues an export
-  and shows "Export queued. We will email you when it is ready." The table
-  lists each export as "Export <n>" with the status "Queued", then "Ready"
-  once the worker ran it (within a few seconds), with a "Download" link that
-  serves the CSV (`id,title,status,due_on,notes`, one row per task).
+  and shows "Export queued. We will email you when it is ready."
+  A fresh seed shows "No exports yet." with no table or column headings.
+  "Tasks" in the header is a navigation link. Click "Export my tasks" before
+  looking for a row. The table then lists each export as "Export <n>" with
+  the status "Queued", then "Ready" when the worker finishes. The "Download"
+  link that serves the CSV (`id,title,status,due_on,notes`, one row per task).
 - `/account`, heading "Account": the user's name, email, and API token.
 
 ## Mail

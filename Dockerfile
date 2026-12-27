@@ -1,8 +1,6 @@
-# The app has no dependencies to install: node's standard library is all it
-# uses, so the image is the node runtime and the source. It comes from the
-# Docker official images' mirror on public.ecr.aws, not Docker Hub, whose
-# anonymous pull limit a shared GitHub-hosted runner address can exhaust.
-FROM public.ecr.aws/docker/library/node:24.23-alpine
+# This is the official docker.io/library/node multi-platform manifest.
+# Use Google's mirror so shared runners need no Docker Hub or ECR quota.
+FROM mirror.gcr.io/library/node:24.23-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json ./
