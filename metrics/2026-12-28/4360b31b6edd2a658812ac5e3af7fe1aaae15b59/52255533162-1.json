@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-28T08:26:28.919Z",
+  "runId": "pr-294",
+  "startedAt": "2026-12-28T08:24:20.289Z",
+  "finishedAt": "2026-12-28T08:25:38.229Z",
+  "wallMs": 77940,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a lock-screen notification on the owner's phone. The profile declares no phone, device, lock screen or push-notification service, so no check here can observe what the phone shows. The declared mail check reads the message in the catcher, not the device's notification preview, so it cannot show the lock-screen preview. The unit suite, run with filter test/jobs.test.js, is named here because it is the suite that covers this export mail. Its test asserts the message text (\"Hello Olive Owner,\" then the export line) but not how a phone renders or previews it, so none of its tests shows the lock-screen behaviour. Only real hardware with a real push delivery shows it. (marked \"ci\", which its words do not name, so it counts as a gap)"
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.73",
+  "model": {
+    "plan": {
+      "inputTokens": 324351,
+      "outputTokens": 10972
+    },
+    "judge": {
+      "inputTokens": 10935,
+      "outputTokens": 510
+    }
+  },
+  "context": {
+    "pr": 294
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-28T08:19:50Z",
+      "completedAt": "2026-12-28T08:20:08Z",
+      "wallMs": 18000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-28T08:20:14Z",
+      "completedAt": "2026-12-28T08:22:37Z",
+      "wallMs": 143000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-28T08:22:43Z",
+      "completedAt": "2026-12-28T08:25:46Z",
+      "wallMs": 183000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-28T08:25:52Z",
+      "completedAt": "2026-12-28T08:26:33Z",
+      "wallMs": 41000
+    }
+  ]
+}
