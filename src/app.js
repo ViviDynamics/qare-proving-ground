@@ -2,6 +2,7 @@
 // that takes a bearer token. createApp returns a plain request handler, so the
 // tests drive it on an ephemeral port with no network beyond loopback.
 import { request as httpRequest } from 'node:http'
+import { gzipSync } from 'node:zlib'
 import { getExport, listExports, requestExport } from './jobs.js'
 import { countTasks, createTask, deleteTask, getTask, listTasks, updateTask, ValidationError } from './tasks.js'
 import { authenticate, endSession, findUserByToken, sessionUser, startSession } from './users.js'
@@ -397,6 +398,11 @@ export function createApp(deps) {
         if (!item || item.status !== 'ready') return notFound(res, user)
         const bytes = await deps.storage.getObject(item.object_key)
         if (!bytes) return notFound(res, user)
+        // ?compressed=1 serves the same CSV gzip-compressed, for large lists.
+        if (url.searchParams.get('compressed') === '1') {
+          res.writeHead(200, { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="taskboard-export-${item.id}.csv.gz"` })
+          return res.end(gzipSync(bytes))
+        }
         res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="taskboard-export-${item.id}.csv"` })
         return res.end(bytes)
       }
