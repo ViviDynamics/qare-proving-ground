@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T02:20:58.035Z",
+  "runId": "pr-297",
+  "startedAt": "2026-12-30T02:19:11.779Z",
+  "finishedAt": "2026-12-30T02:20:13.572Z",
+  "wallMs": 61793,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-aea9390d2a315f4d",
+        "outcome": "unverified",
+        "reason": "verifier: The evidence does not show the signed-out state the criterion names. The action log opens /forgot-password directly on a fresh page (\"[page 1 opened] about:blank\") with no sign-in step, no cookie or session check, and no signed-out header or account link assertion. Nothing in the text files shows that no session was active when the page was checked. The one-field, no-password, and button checks are supported by assert-2, assert-3 (full snapshot, no password textbox) and assert-4."
+      },
+      {
+        "id": "c-26b66bebe759954c",
+        "outcome": "proven"
+      }
+    ],
+    "counts": {
+      "unverified": 1,
+      "proven": 1
+    }
+  },
+  "qareVersion": "2026.12.75",
+  "model": {
+    "plan": {
+      "inputTokens": 98284,
+      "outputTokens": 3540
+    },
+    "judge": {
+      "inputTokens": 20194,
+      "outputTokens": 1882
+    }
+  },
+  "context": {
+    "pr": 297
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T02:15:52Z",
+      "completedAt": "2026-12-30T02:16:15Z",
+      "wallMs": 23000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T02:16:21Z",
+      "completedAt": "2026-12-30T02:17:40Z",
+      "wallMs": 79000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T02:17:47Z",
+      "completedAt": "2026-12-30T02:20:19Z",
+      "wallMs": 152000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T02:20:26Z",
+      "completedAt": "2026-12-30T02:21:01Z",
+      "wallMs": 35000
+    }
+  ]
+}
