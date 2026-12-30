@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T13:59:57.441Z",
+  "runId": "pr-349",
+  "startedAt": "2026-12-30T13:58:12.017Z",
+  "finishedAt": "2026-12-30T13:59:14.389Z",
+  "wallMs": 62372,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-aea9390d2a315f4d",
+        "outcome": "unverified",
+        "reason": "verifier: The action log never checks the signed-out precondition. It opens /forgot-password and asserts the heading, the Email textbox, the absence of a Password textbox, and the Send reset link button, but no step confirms that no session was active when the page was loaded. The page is public, so the content checks still hold, but the 'signed out' part of the criterion is not shown by this flow."
+      },
+      {
+        "id": "c-26b66bebe759954c",
+        "outcome": "proven"
+      }
+    ],
+    "counts": {
+      "unverified": 1,
+      "proven": 1
+    }
+  },
+  "qareVersion": "2026.12.79",
+  "model": {
+    "plan": {
+      "inputTokens": 286404,
+      "outputTokens": 9907
+    },
+    "judge": {
+      "inputTokens": 20213,
+      "outputTokens": 1793
+    }
+  },
+  "context": {
+    "pr": 349
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T13:53:52Z",
+      "completedAt": "2026-12-30T13:54:15Z",
+      "wallMs": 23000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T13:54:22Z",
+      "completedAt": "2026-12-30T13:56:17Z",
+      "wallMs": 115000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T13:56:24Z",
+      "completedAt": "2026-12-30T13:59:19Z",
+      "wallMs": 175000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T13:59:25Z",
+      "completedAt": "2026-12-30T14:00:01Z",
+      "wallMs": 36000
+    }
+  ]
+}
