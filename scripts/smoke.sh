@@ -10,6 +10,9 @@ fail() { echo "smoke: $*" >&2; exit 1; }
 
 code=$(curl -s -o /dev/null -w '%{http_code}' "$base/up")
 [ "$code" = 200 ] || fail "/up answered $code"
+want=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$(dirname "$0")/../package.json")
+health=$(curl -s "$base/up")
+[ "$health" = "{\"status\":\"ok\",\"version\":\"$want\"}" ] || fail "/up answered $health, not version $want"
 
 code=$(curl -s -o /dev/null -w '%{http_code}' -d 'email=owner@taskboard.test&password=wrong-password' "$base/signin")
 [ "$code" = 401 ] || fail "a wrong password answered $code, not 401"
