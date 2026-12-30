@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T08:33:48.332Z",
+  "runId": "pr-338",
+  "startedAt": "2026-12-30T08:30:36.061Z",
+  "finishedAt": "2026-12-30T08:33:02.495Z",
+  "wallMs": 146434,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-b4a738c5a3feac05",
+        "outcome": "unverified",
+        "reason": "verifier did not answer: the run stopped (error): the model call failed (HTTP 530, not retried)"
+      },
+      {
+        "id": "c-5b4a7a45f428dfde",
+        "outcome": "unverified",
+        "reason": "verifier did not answer: the run stopped (error): the model call failed (HTTP 530, not retried)"
+      }
+    ],
+    "counts": {
+      "unverified": 2
+    }
+  },
+  "qareVersion": "2026.12.78",
+  "model": {
+    "plan": {
+      "inputTokens": 429186,
+      "outputTokens": 13685
+    },
+    "judge": {
+      "inputTokens": 0,
+      "outputTokens": 0
+    }
+  },
+  "context": {
+    "pr": 338
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T08:26:06Z",
+      "completedAt": "2026-12-30T08:26:38Z",
+      "wallMs": 32000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T08:26:43Z",
+      "completedAt": "2026-12-30T08:28:57Z",
+      "wallMs": 134000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T08:29:18Z",
+      "completedAt": "2026-12-30T08:33:07Z",
+      "wallMs": 229000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T08:33:25Z",
+      "completedAt": "2026-12-30T08:33:52Z",
+      "wallMs": 27000
+    }
+  ]
+}
