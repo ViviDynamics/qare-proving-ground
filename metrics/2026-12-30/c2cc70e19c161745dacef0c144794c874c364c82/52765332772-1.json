@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T14:08:17.281Z",
+  "runId": "pr-349",
+  "startedAt": "2026-12-30T14:06:18.314Z",
+  "finishedAt": "2026-12-30T14:07:17.366Z",
+  "wallMs": 59052,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-aea9390d2a315f4d",
+        "outcome": "unverified",
+        "reason": "verifier: The action log never establishes the signed-out precondition. It opens /forgot-password in a fresh page and does not check for a session cookie or assert the signed-out state. The accessibility snapshots show the page content but not the session state, so 'signed out' is assumed rather than shown. The remaining parts (one Email textbox, no password field, the 'Send reset link' button) are covered by assert-3, assert-4 and assert-5."
+      },
+      {
+        "id": "c-26b66bebe759954c",
+        "outcome": "proven"
+      }
+    ],
+    "counts": {
+      "unverified": 1,
+      "proven": 1
+    }
+  },
+  "qareVersion": "2026.12.79",
+  "model": {
+    "plan": {
+      "inputTokens": 575621,
+      "outputTokens": 17775
+    },
+    "judge": {
+      "inputTokens": 20218,
+      "outputTokens": 1824
+    }
+  },
+  "context": {
+    "pr": 349
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T14:01:10Z",
+      "completedAt": "2026-12-30T14:01:33Z",
+      "wallMs": 23000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T14:01:40Z",
+      "completedAt": "2026-12-30T14:04:27Z",
+      "wallMs": 167000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T14:04:34Z",
+      "completedAt": "2026-12-30T14:07:26Z",
+      "wallMs": 172000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T14:07:48Z",
+      "completedAt": "2026-12-30T14:08:20Z",
+      "wallMs": 32000
+    }
+  ]
+}
