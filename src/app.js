@@ -272,7 +272,24 @@ function taskJson(task) {
   return { id: task.id, title: task.title, notes: task.notes, status: task.status, due_on: task.due_on, created_at: task.created_at }
 }
 
+/** What each API resource answers to, for OPTIONS. */
+function allowed(path) {
+  if (path === '/api/tasks') return 'GET, POST, OPTIONS'
+  if (/^\/api\/tasks\/\d+$/.test(path)) return 'GET, PATCH, DELETE, OPTIONS'
+  if (path === '/api/me') return 'GET, OPTIONS'
+  if (path === '/api/exports') return 'POST, OPTIONS'
+  return undefined
+}
+
 async function api(req, res, url, { db }) {
+  // OPTIONS says what a resource takes and needs no token: a client asks it
+  // before it has one, as a browser's preflight does.
+  if (req.method === 'OPTIONS') {
+    const allow = allowed(url.pathname)
+    if (!allow) return json(res, 404, { error: 'not found' })
+    res.writeHead(204, { allow })
+    return res.end()
+  }
   const auth = String(req.headers.authorization ?? '')
   const user = auth.startsWith('Bearer ') ? findUserByToken(db, auth.slice(7).trim()) : undefined
   if (!user) return json(res, 401, { error: 'unauthorized' })
