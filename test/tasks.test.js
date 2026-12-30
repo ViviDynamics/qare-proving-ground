@@ -41,6 +41,13 @@ test('a task needs a title and a due date written YYYY-MM-DD', () => {
   assert.equal(createTask(db, owner.id, { title: '  trimmed  ' }).title, 'trimmed')
 })
 
+test('a due date must be a day the calendar has', () => {
+  const { db, owner } = setup()
+  assert.throws(() => createTask(db, owner.id, { title: 'x', due_on: '2026-02-30' }), /due_on must be a date written YYYY-MM-DD/)
+  assert.throws(() => createTask(db, owner.id, { title: 'x', due_on: '2027-13-01' }), /due_on must be a date written YYYY-MM-DD/)
+  assert.equal(createTask(db, owner.id, { title: 'Leap day', due_on: '2028-02-29' }).due_on, '2028-02-29')
+})
+
 test('one user never reads, changes or deletes another user\'s task', () => {
   const { db, owner, other } = setup()
   const task = createTask(db, owner.id, { title: 'Mine' })
