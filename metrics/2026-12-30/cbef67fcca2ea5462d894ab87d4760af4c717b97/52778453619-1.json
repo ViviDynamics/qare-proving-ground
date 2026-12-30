@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T15:20:02.614Z",
+  "runId": "pr-358",
+  "startedAt": "2026-12-30T15:19:14.247Z",
+  "finishedAt": "2026-12-30T15:19:30.000Z",
+  "wallMs": 15753,
+  "verdict": "refused",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-6bfaa790ee1ab8c8",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: No declared check can show this. Observing the running app's outbound heartbeat needs the uptime host status.uptime.test, which the profile does not declare, so a run's cell cannot reach it and no request to it can be captured. The once-a-minute cadence also needs a long-running observation of the app, which no declared check provides. The declared unit file test/heartbeat.test.js only exercises startHeartbeat with an injected send and a 10 ms interval. It does not show the real URL, the one-minute default or the running app, so it cannot stand in for this criterion."
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.79",
+  "model": {
+    "plan": {
+      "inputTokens": 91695,
+      "outputTokens": 4475
+    }
+  },
+  "context": {
+    "pr": 358
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T15:15:21Z",
+      "completedAt": "2026-12-30T15:15:56Z",
+      "wallMs": 35000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T15:16:02Z",
+      "completedAt": "2026-12-30T15:17:32Z",
+      "wallMs": 90000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T15:17:39Z",
+      "completedAt": "2026-12-30T15:19:38Z",
+      "wallMs": 119000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T15:19:45Z",
+      "completedAt": "2026-12-30T15:20:05Z",
+      "wallMs": 20000
+    }
+  ]
+}
