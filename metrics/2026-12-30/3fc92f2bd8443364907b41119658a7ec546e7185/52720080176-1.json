@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T09:25:00.548Z",
+  "runId": "pr-345",
+  "startedAt": "2026-12-30T09:24:15.526Z",
+  "finishedAt": "2026-12-30T09:24:29.209Z",
+  "wallMs": 13683,
+  "verdict": "refused",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-6bfaa790ee1ab8c8",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The heartbeat's destination, status.uptime.test, is an uptime service the profile does not declare. The run's cell reaches only the app under test and the declared hosts, so no check can observe the ping the app sends there. The existing test/heartbeat.test.js (run by the unit suite with filter test/heartbeat.test.js) uses a fake sender and a 10 ms interval, so it does not show the real URL or the once-a-minute production interval, and it is not a proof of this criterion. Nothing this plan declares can capture the outbound request at the production interval."
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.78",
+  "model": {
+    "plan": {
+      "inputTokens": 15787,
+      "outputTokens": 1030
+    }
+  },
+  "context": {
+    "pr": 345
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T09:20:50Z",
+      "completedAt": "2026-12-30T09:21:12Z",
+      "wallMs": 22000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T09:21:17Z",
+      "completedAt": "2026-12-30T09:22:12Z",
+      "wallMs": 55000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T09:22:21Z",
+      "completedAt": "2026-12-30T09:24:41Z",
+      "wallMs": 140000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T09:24:48Z",
+      "completedAt": "2026-12-30T09:25:03Z",
+      "wallMs": 15000
+    }
+  ]
+}
