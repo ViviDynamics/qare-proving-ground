@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T15:50:55.863Z",
+  "runId": "pr-359",
+  "startedAt": "2026-12-30T15:49:04.276Z",
+  "finishedAt": "2026-12-30T15:50:25.152Z",
+  "wallMs": 80876,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: planning failed (PlanStepError: the model could not produce a usable plan: criteria[0].proofNote: criterion \"c-7aa5910496c7a105\" is unplannable, so it has no checks for a proofNote to explain; its unplannable reason says why)"
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.79",
+  "model": {
+    "plan": {
+      "inputTokens": 430063,
+      "outputTokens": 14605
+    },
+    "judge": {
+      "inputTokens": 10905,
+      "outputTokens": 623
+    }
+  },
+  "context": {
+    "pr": 359
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T15:44:38Z",
+      "completedAt": "2026-12-30T15:45:00Z",
+      "wallMs": 22000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T15:45:05Z",
+      "completedAt": "2026-12-30T15:47:13Z",
+      "wallMs": 128000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T15:47:20Z",
+      "completedAt": "2026-12-30T15:50:32Z",
+      "wallMs": 192000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T15:50:39Z",
+      "completedAt": "2026-12-30T15:50:58Z",
+      "wallMs": 19000
+    }
+  ]
+}
