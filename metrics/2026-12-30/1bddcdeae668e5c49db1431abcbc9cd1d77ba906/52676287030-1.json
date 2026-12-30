@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T04:13:37.047Z",
+  "runId": "pr-310",
+  "startedAt": "2026-12-30T04:11:48.481Z",
+  "finishedAt": "2026-12-30T04:12:47.604Z",
+  "wallMs": 59123,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-aea9390d2a315f4d",
+        "outcome": "unverified",
+        "reason": "verifier: The criterion's precondition is \"signed out\", but the action log never establishes a signed-out state. There is no sign-out step, no check of the session cookie, and no check that the browser started without a session. The page loading at /forgot-password does not show this, because that route is public and would load for a signed-in browser too. The other assertions (textbox \"Email\", button \"Send reset link\", no \"Password\" textbox) do show the page content."
+      },
+      {
+        "id": "c-26b66bebe759954c",
+        "outcome": "proven"
+      }
+    ],
+    "counts": {
+      "unverified": 1,
+      "proven": 1
+    }
+  },
+  "qareVersion": "2026.12.76",
+  "model": {
+    "plan": {
+      "inputTokens": 433878,
+      "outputTokens": 12356
+    },
+    "judge": {
+      "inputTokens": 19836,
+      "outputTokens": 1594
+    }
+  },
+  "context": {
+    "pr": 310
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T04:06:50Z",
+      "completedAt": "2026-12-30T04:07:15Z",
+      "wallMs": 25000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T04:07:21Z",
+      "completedAt": "2026-12-30T04:09:49Z",
+      "wallMs": 148000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T04:09:56Z",
+      "completedAt": "2026-12-30T04:12:57Z",
+      "wallMs": 181000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T04:13:04Z",
+      "completedAt": "2026-12-30T04:13:40Z",
+      "wallMs": 36000
+    }
+  ]
+}
