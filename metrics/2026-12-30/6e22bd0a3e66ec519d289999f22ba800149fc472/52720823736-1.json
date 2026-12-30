@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-30T09:31:07.294Z",
+  "runId": "pr-346",
+  "startedAt": "2026-12-30T09:29:02.084Z",
+  "finishedAt": "2026-12-30T09:30:20.245Z",
+  "wallMs": 78161,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a lock-screen notification on the owner's physical phone. The profile declares no phone, device, push-notification service or lock-screen surface. The declared mail check reads only the catcher's copy of the message, which shows the body text but not what a phone's lock screen previews. Only a real device shows this, so it needs hardware the run does not have. (marked \"ci\", which its words do not name, so it counts as a gap)"
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.78",
+  "model": {
+    "plan": {
+      "inputTokens": 106154,
+      "outputTokens": 4755
+    },
+    "judge": {
+      "inputTokens": 8294,
+      "outputTokens": 480
+    }
+  },
+  "context": {
+    "pr": 346
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-30T09:25:27Z",
+      "completedAt": "2026-12-30T09:25:48Z",
+      "wallMs": 21000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-30T09:25:54Z",
+      "completedAt": "2026-12-30T09:27:27Z",
+      "wallMs": 93000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-30T09:27:33Z",
+      "completedAt": "2026-12-30T09:30:26Z",
+      "wallMs": 173000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-30T09:30:41Z",
+      "completedAt": "2026-12-30T09:31:11Z",
+      "wallMs": 30000
+    }
+  ]
+}
