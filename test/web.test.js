@@ -114,8 +114,9 @@ test('the account page shows the API token', async () => {
   assert.match(await (await get('/account', cookie)).text(), /<code>tb_qa_owner_token<\/code>/)
 })
 
-test('signing out ends the session', async () => {
+test('the header\'s Log out button ends the session', async () => {
   const cookie = await signIn(stack.base, 'owner@taskboard.test', 'owner-password-1')
+  assert.match(await (await get('/tasks', cookie)).text(), /<button type="submit">Log out<\/button>/)
   const res = await post('/signout', {}, cookie)
   assert.equal(res.headers.get('location'), '/signin')
   assert.equal((await get('/tasks', cookie)).status, 303)
