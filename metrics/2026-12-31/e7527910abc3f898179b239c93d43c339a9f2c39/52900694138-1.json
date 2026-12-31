@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-31T04:26:14.510Z",
+  "runId": "pr-371",
+  "startedAt": "2026-12-31T04:25:26.614Z",
+  "finishedAt": "2026-12-31T04:25:41.239Z",
+  "wallMs": 14625,
+  "verdict": "refused",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-6bfaa790ee1ab8c8",
+        "outcome": "unverified",
+        "reason": "refused: missing stub: status.uptime.test:unknown (dns); the run refused the traffic this criterion is about, so no check could have shown it"
+      }
+    ],
+    "counts": {
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.80",
+  "model": {
+    "plan": {
+      "inputTokens": 15804,
+      "outputTokens": 924
+    }
+  },
+  "context": {
+    "pr": 371
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-31T04:22:08Z",
+      "completedAt": "2026-12-31T04:22:44Z",
+      "wallMs": 36000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-31T04:22:49Z",
+      "completedAt": "2026-12-31T04:23:42Z",
+      "wallMs": 53000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-31T04:23:48Z",
+      "completedAt": "2026-12-31T04:25:51Z",
+      "wallMs": 123000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-31T04:25:56Z",
+      "completedAt": "2026-12-31T04:26:17Z",
+      "wallMs": 21000
+    }
+  ]
+}
