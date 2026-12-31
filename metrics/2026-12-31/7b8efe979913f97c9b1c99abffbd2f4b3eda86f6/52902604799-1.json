@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2026-12-31T04:43:39.739Z",
+  "runId": "pr-372",
+  "startedAt": "2026-12-31T04:41:47.008Z",
+  "finishedAt": "2026-12-31T04:43:06.631Z",
+  "wallMs": 79623,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about a phone's lock-screen notification, which is a device and push-notification surface the profile does not declare. No declared check can observe it. The unit suite (test/jobs.test.js, filter test/jobs.test.js) is a filter-taking suite, but none of its tests covers this: its new assertion only checks that the mail body starts with \"Hello Olive Owner,\", which is the message text and not what a lock-screen notification previews on a phone. The mail check reads the catcher, not a phone. Missing: a phone or push-notification client the run can read."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.80",
+  "model": {
+    "plan": {
+      "inputTokens": 262986,
+      "outputTokens": 9482
+    },
+    "judge": {
+      "inputTokens": 10939,
+      "outputTokens": 691
+    }
+  },
+  "context": {
+    "pr": 372
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2026-12-31T04:37:30Z",
+      "completedAt": "2026-12-31T04:37:59Z",
+      "wallMs": 29000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2026-12-31T04:38:06Z",
+      "completedAt": "2026-12-31T04:39:56Z",
+      "wallMs": 110000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2026-12-31T04:40:03Z",
+      "completedAt": "2026-12-31T04:43:15Z",
+      "wallMs": 192000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2026-12-31T04:43:20Z",
+      "completedAt": "2026-12-31T04:43:41Z",
+      "wallMs": 21000
+    }
+  ]
+}
