@@ -77,9 +77,11 @@ Once signed in, every page's header has the links "Tasks", "Exports" and
   and shows "Export queued. We will email you when it is ready."
   A fresh seed shows "No exports yet." with no table or column headings.
   "Tasks" in the header is a navigation link. Click "Export my tasks" before
-  looking for a row. The table then lists each export as "Export <n>" with
-  the status "Queued", then "Ready" when the worker finishes. The "Download"
-  link that serves the CSV (`id,title,status,due_on,notes`, one row per task).
+  looking for a row. The table then shows "Export", "Requested", "Status",
+  "Tasks" and "File". Wait for the new "Export <n>" row to show "Ready" and the task
+  count ("4 tasks" for the seeded owner) together. The page reloads itself
+  every second while queued. No further click or manual reload is needed.
+  "Download" serves the CSV (`id,title,status,due_on,notes`, one row per task).
 - `/account`, heading "Account": the user's name, email, and API token.
 
 ## Mail
