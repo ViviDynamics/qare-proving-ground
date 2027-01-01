@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2027-01-01T08:24:04.967Z",
+  "runId": "pr-385",
+  "startedAt": "2027-01-01T08:21:52.628Z",
+  "finishedAt": "2027-01-01T08:23:11.666Z",
+  "wallMs": 79038,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: The criterion is about the lock-screen notification preview on the owner's phone. The profile declares no phone, mail client, lock screen or push notification. The run has only the app, its worker, object storage and a mail catcher, and no check can observe how a phone previews a message. The `unit` suite, which takes a filter, does not cover this either. `test/jobs.test.js` asserts that the mail's text body starts with \"Hello Olive Owner,\", but that shows the message content, not what a phone's notification shows on its lock screen. A mail check against the catcher has the same limit."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.84",
+  "model": {
+    "plan": {
+      "inputTokens": 14,
+      "outputTokens": 3127
+    },
+    "judge": {
+      "inputTokens": 8506,
+      "outputTokens": 719
+    }
+  },
+  "context": {
+    "pr": 385
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2027-01-01T08:17:56Z",
+      "completedAt": "2027-01-01T08:18:25Z",
+      "wallMs": 29000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2027-01-01T08:18:27Z",
+      "completedAt": "2027-01-01T08:19:59Z",
+      "wallMs": 92000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2027-01-01T08:20:17Z",
+      "completedAt": "2027-01-01T08:23:20Z",
+      "wallMs": 183000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2027-01-01T08:23:40Z",
+      "completedAt": "2027-01-01T08:24:09Z",
+      "wallMs": 29000
+    }
+  ]
+}
