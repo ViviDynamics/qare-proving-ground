@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2027-01-01T07:29:15.872Z",
+  "runId": "pr-379",
+  "startedAt": "2027-01-01T07:28:17.398Z",
+  "finishedAt": "2027-01-01T07:28:36.479Z",
+  "wallMs": 19081,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-9e7a2d8955c1df1b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-b0b1b8f566df9356",
+        "outcome": "unverified",
+        "reason": "the check ran nothing: it exited 77, which its declared command names as running nothing, and said: shellcheck: shellcheck is not installed here, so scripts/smoke.sh was not checked and this proves nothing"
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2026.12.84",
+  "model": {
+    "plan": {
+      "inputTokens": 6,
+      "outputTokens": 1714
+    },
+    "judge": {
+      "inputTokens": 313,
+      "outputTokens": 113
+    }
+  },
+  "context": {
+    "pr": 379
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2027-01-01T07:24:55Z",
+      "completedAt": "2027-01-01T07:25:19Z",
+      "wallMs": 24000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2027-01-01T07:25:21Z",
+      "completedAt": "2027-01-01T07:26:39Z",
+      "wallMs": 78000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2027-01-01T07:26:41Z",
+      "completedAt": "2027-01-01T07:28:51Z",
+      "wallMs": 130000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2027-01-01T07:28:53Z",
+      "completedAt": "2027-01-01T07:29:18Z",
+      "wallMs": 25000
+    }
+  ]
+}
