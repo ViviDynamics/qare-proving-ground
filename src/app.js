@@ -2,7 +2,7 @@
 // that takes a bearer token. createApp returns a plain request handler, so the
 // tests drive it on an ephemeral port with no network beyond loopback.
 import { request as httpRequest } from 'node:http'
-import { getExport, listExports, requestExport } from './jobs.js'
+import { getExport, listExports, requestExport, requestReminder } from './jobs.js'
 import { countTasks, createTask, deleteTask, getTask, listTasks, updateTask, ValidationError } from './tasks.js'
 import { authenticate, endSession, findUserByToken, sessionUser, startSession } from './users.js'
 
@@ -197,6 +197,7 @@ function taskPage({ user, task, flash }) {
   <dt>Notes</dt><dd>${task.notes ? escapeHtml(task.notes) : 'No notes'}</dd>
 </dl>
 ${action}
+<form method="post" action="/tasks/${task.id}/remind"><button type="submit">Email me a reminder</button></form>
 <form method="post" action="/tasks/${task.id}/delete"><button type="submit">Delete task</button></form>
 <p><a href="/tasks">Back to your tasks</a></p>`,
   })
@@ -370,13 +371,17 @@ export function createApp(deps) {
           return send(res, 422, newTaskPage({ user, error: message, values: form }))
         }
       }
-      const taskMatch = /^\/tasks\/(\d+)(?:\/(complete|reopen|delete))?$/.exec(path)
+      const taskMatch = /^\/tasks\/(\d+)(?:\/(complete|reopen|delete|remind))?$/.exec(path)
       if (taskMatch) {
         const [, id, verb] = taskMatch
         const task = getTask(db, user.id, id)
         if (!task) return notFound(res, user)
         if (!verb && req.method === 'GET') return send(res, 200, taskPage({ user, task, flash }))
         if (verb && req.method === 'POST') {
+          if (verb === 'remind') {
+            requestReminder(db, user.id, task.id)
+            return redirect(res, `/tasks/${id}?flash=${encodeURIComponent('Reminder queued.')}`)
+          }
           if (verb === 'delete') {
             deleteTask(db, user.id, id)
             return redirect(res, `/tasks?flash=${encodeURIComponent('Task deleted.')}`)
