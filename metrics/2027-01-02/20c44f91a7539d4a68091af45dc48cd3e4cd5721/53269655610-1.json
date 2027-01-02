@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "qare.metrics.v1",
+  "recordedAt": "2027-01-02T08:07:51.800Z",
+  "runId": "pr-398",
+  "startedAt": "2027-01-02T08:06:00.575Z",
+  "finishedAt": "2027-01-02T08:07:20.451Z",
+  "wallMs": 79876,
+  "verdict": "blocked",
+  "criteria": {
+    "selected": [
+      {
+        "id": "c-2aba8bcb73332a2b",
+        "outcome": "proven"
+      },
+      {
+        "id": "c-7aa5910496c7a105",
+        "outcome": "unverified",
+        "reason": "the planner could not plan it: No check here can observe a lock-screen notification: the profile declares no phone, mobile mail client or notification service, only the web app and a mail catcher. The `unit` suite takes a filter, and test/jobs.test.js asserts that the mail body opens with \"Hello Olive Owner,\". That shows the message text, not what a phone's lock screen previews, so no `unit` test covers this criterion."
+      }
+    ],
+    "counts": {
+      "proven": 1,
+      "unverified": 1
+    }
+  },
+  "qareVersion": "2027.1.1",
+  "model": {
+    "plan": {
+      "inputTokens": 46690,
+      "outputTokens": 3248
+    },
+    "judge": {
+      "inputTokens": 8525,
+      "outputTokens": 707
+    }
+  },
+  "context": {
+    "pr": 398
+  },
+  "jobs": [
+    {
+      "name": "collect (GitHub token only)",
+      "startedAt": "2027-01-02T08:02:40Z",
+      "completedAt": "2027-01-02T08:03:02Z",
+      "wallMs": 22000
+    },
+    {
+      "name": "plan (model key only)",
+      "startedAt": "2027-01-02T08:03:04Z",
+      "completedAt": "2027-01-02T08:04:28Z",
+      "wallMs": 84000
+    },
+    {
+      "name": "execute (no secrets)",
+      "startedAt": "2027-01-02T08:04:30Z",
+      "completedAt": "2027-01-02T08:07:26Z",
+      "wallMs": 176000
+    },
+    {
+      "name": "judge (model key only)",
+      "startedAt": "2027-01-02T08:07:28Z",
+      "completedAt": "2027-01-02T08:07:53Z",
+      "wallMs": 25000
+    }
+  ]
+}
