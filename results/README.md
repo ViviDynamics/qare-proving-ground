@@ -20,6 +20,7 @@ and nothing of qare's writes here.
 <!-- scoreboard:start -->
 | Release | Criteria right | Wrong | Undecided | False proven | Verdicts right | Proven or failed | Regressions caught | Runs each | Split |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [2027.1.1](2027.1.1.md) | 21 of 21 | 0 | 0 | 0 | 12 of 12 | 18 of 21 | 1 of 1 | 3 | 0 of 21 |
 | [2026.12.84](2026.12.84.md) | 21 of 21 | 0 | 0 | 0 | 12 of 12 | 18 of 21 | 1 of 1 | 3 | 0 of 21 |
 | [2026.12.80](2026.12.80.md) | 21 of 21 | 0 | 0 | 0 | 12 of 12 | 18 of 21 | 1 of 1 | 3 | 1 of 21 |
 | [2026.12.79](2026.12.79.md) | 20 of 21 | 1 | 0 | 0 | 11 of 12 | 17 of 21 | 1 of 1 | 3 | 2 of 21 |
