@@ -15,10 +15,10 @@ const post = (path, fields, cookie) => {
   return fetch(`${stack.base}${path}`, { method: 'POST', redirect: 'manual', headers: { ...headers, ...(cookie ? { cookie } : {}) }, body })
 }
 
-test('health answers 200 with status ok', async () => {
+test('health answers 200 with status ok and the app\'s version', async () => {
   const res = await get('/up')
   assert.equal(res.status, 200)
-  assert.deepEqual(await res.json(), { status: 'ok' })
+  assert.deepEqual(await res.json(), { status: 'ok', version: '1.0.0' })
 })
 
 test('the sign-in page has labelled Email and Password fields and a Sign in button', async () => {
